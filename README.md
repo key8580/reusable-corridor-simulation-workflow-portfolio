@@ -5,6 +5,8 @@ reporting freeway corridor simulations with SUMO. The workflow is organized
 into gated stages G0–G11 and includes a local dashboard for setup, execution,
 and results review.
 
+**Case study and demo:** <https://key8580.github.io/reusable-corridor-simulation-workflow-portfolio/>
+
 ![Example dashboard results](docs/images/dashboard-results.webp)
 
 ![SUMO corridor simulation view](docs/images/sumo-run.gif)
