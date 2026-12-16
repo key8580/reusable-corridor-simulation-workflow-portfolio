@@ -1,0 +1,144 @@
+schema_version: 1
+
+project:
+  id: replace-with-stable-corridor-id
+  name: Replace with Corridor Name
+
+network:
+  type: freeway
+  freeway_name: Replace with the freeway label used in GIS descriptions
+
+boundaries:
+  north:
+    name: Replace with northern boundary
+    active: true
+  south:
+    name: Replace with southern boundary
+    active: true
+  east:
+    name: ""
+    active: false
+  west:
+    name: ""
+    active: false
+
+# This starter enables NB only. Update boundaries, directions, roadway IDs,
+# SUMO edges, corridor order, and demand fields for the selected corridor.
+directions:
+  EB:
+    enabled: false
+    origin_boundary: west
+    destination_boundary: east
+    origin_roadways: []
+    destination_roadways: []
+    origin_edges: []
+    destination_edges: []
+  WB:
+    enabled: false
+    origin_boundary: east
+    destination_boundary: west
+    origin_roadways: []
+    destination_roadways: []
+    origin_edges: []
+    destination_edges: []
+  NB:
+    enabled: true
+    origin_boundary: south
+    destination_boundary: north
+    origin_roadways:
+      - replace-with-origin-roadway-id
+    destination_roadways:
+      - replace-with-destination-roadway-id
+    origin_edges:
+      - replace-with-origin-sumo-edge
+    destination_edges:
+      - replace-with-destination-sumo-edge
+    corridor_order: ascending
+    source_demand_field: replace-with-demand-field
+  SB:
+    enabled: false
+    origin_boundary: north
+    destination_boundary: south
+    origin_roadways: []
+    destination_roadways: []
+    origin_edges: []
+    destination_edges: []
+
+inputs:
+  gis_aadt: experiments/your_corridor/inputs/aadt.shp
+  gis_truck_volume: experiments/your_corridor/inputs/truck_volume.shp
+  gis_ramp_function: experiments/your_corridor/inputs/ramp_function.shp
+  gis_interchanges: experiments/your_corridor/inputs/interchanges.shp
+  # Mainline IDs for one connected carriageway; G0 orders by geometry and origin.
+  sequence_roadways: []
+  # Raw SUMO/OSM network. G0 writes a buffered network candidate, not an accepted baseline.
+  source_network: experiments/your_corridor/network/source.net.xml
+  # The following six paths are replaced with run-scoped G0 outputs by
+  # src/corridor_input_preparation.py.
+  corridor_sequence: experiments/your_corridor/inputs/corridor_sequence.geojson
+  corridor_network: experiments/your_corridor/network/corridor.net.xml
+  boundary_demand: experiments/your_corridor/inputs/boundary_demand.csv
+  ramp_inventory: experiments/your_corridor/inputs/ramp_inventory.csv
+  ramp_mapping: experiments/your_corridor/inputs/ramp_mapping.json
+  interchange_inventory: experiments/your_corridor/inputs/interchange_inventory.json
+  # Optional inputs:
+  # ramp_attachments: experiments/your_corridor/inputs/ramp_attachments.csv
+  # ramp_mapping_review: experiments/your_corridor/inputs/ramp_mapping_review.json
+
+od:
+  allocation_method: event_sweep
+
+data_agent:
+  direction_factor_direction: NB
+
+route:
+  path_method: directed_breadth_first
+  mainline_corridor_buffer_m: 150
+
+simulation:
+  sumo_executable: sumo
+  smoke_duration: 600
+  production_duration: 3600
+  step_length: 1
+  truck_share: 0.1
+  # Optional, when the corridor needs a custom SUMO configuration:
+  # config_template: experiments/your_corridor/simulation/simulation_template.sumocfg
+
+analysis:
+  detector_enabled: false
+  calibration_enabled: false
+
+scenario:
+  multipliers: [1.0, 1.1, 1.2]
+
+accepted_shortfalls: {}
+
+accepted_simulation_metrics:
+  smoke_collisions: 0
+  smoke_teleports: 0
+  production_collisions: 0
+  production_teleports: 0
+  scenario_demand_10pct_collisions: 0
+  scenario_demand_10pct_teleports: 0
+  scenario_demand_20pct_collisions: 0
+  scenario_demand_20pct_teleports: 0
+
+outputs:
+  network: outputs/network
+  data_agent: outputs/data
+  od: outputs/od
+  route: outputs/routes
+  simulation: outputs/simulation
+  scenario: outputs/scenarios
+  runs: runs
+
+agents:
+  corridor_definition: experiments/i4_corridor/corridor_definition/corridor_definition_agent.py
+  data_preparation: experiments/i4_corridor/data_agent_v2/data_agent.py
+  od_generation: experiments/i4_corridor/od_agent_v1/od_agent.py
+  route_generation: experiments/i4_corridor/route_agent_v1/route_agent.py
+  simulation: experiments/i4_corridor/simulation_v1/simulation_agent.py
+  validation: experiments/i4_corridor/simulation_v1/validation_agent.py
+  traffic_analysis: experiments/i4_corridor/traffic_analysis_agent_v1/traffic_analysis_agent.py
+  scenario_analysis: experiments/i4_corridor/scenario_analysis_agent_v1/scenario_analysis_agent.py
+  report: experiments/i4_corridor/report_agent_v1/report_agent.py

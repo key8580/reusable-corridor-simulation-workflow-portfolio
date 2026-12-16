@@ -1,0 +1,101 @@
+[
+  {
+    "case_id": "i4-v45-accepted",
+    "source_run_id": "20261127_v45_fresh_regression",
+    "corridor_id": "i4",
+    "agent": "Validation Agent",
+    "agent_status": "CONDITIONAL_PASS",
+    "indexed": true,
+    "storage_root": "20261127_v45_fresh_regression",
+    "manifest_layout": "root",
+    "artifact_name": "validation_report",
+    "artifact_path": "validation_report.json",
+    "entry_scope": "legacy_unscoped",
+    "artifact_payload": {
+      "status": "CONDITIONAL_PASS",
+      "accepted_shortfalls": {
+        "EB_OD_unallocated_veh_h": 196.4285,
+        "EB_route_veh_h": 233.766,
+        "WB_route_veh_h": 440.559,
+        "WB_destination_shortfall_veh_h": 125.8755
+      }
+    }
+  },
+  {
+    "case_id": "i4-handoff-unindexed",
+    "source_run_id": "20261127_handoff_integrity_1833",
+    "corridor_id": "i4",
+    "agent": "Validation Agent",
+    "agent_status": "CONDITIONAL_PASS",
+    "indexed": false,
+    "storage_root": "20261127_handoff_integrity_1833",
+    "manifest_layout": "root",
+    "artifact_name": "validation_report",
+    "artifact_path": "validation_report.json",
+    "entry_scope": "run_scoped",
+    "artifact_payload": {
+      "status": "CONDITIONAL_PASS",
+      "accepted_shortfalls": {
+        "EB_OD_unallocated_veh_h": 196.4285,
+        "EB_route_veh_h": 233.766,
+        "WB_route_veh_h": 440.559,
+        "WB_destination_shortfall_veh_h": 125.8755
+      }
+    }
+  },
+  {
+    "case_id": "i75-accepted-simulation",
+    "source_run_id": "20261127_i75_od_route_portability",
+    "corridor_id": "i75",
+    "agent": "Validation Agent",
+    "artifact_producer": "User Acceptance",
+    "agent_status": "CONDITIONAL_PASS",
+    "indexed": true,
+    "storage_root": "20261127_i75_od_route_portability",
+    "manifest_layout": "root",
+    "artifact_name": "accepted_baseline",
+    "artifact_path": "acceptance.json",
+    "entry_scope": "legacy_unscoped",
+    "artifact_payload": {
+      "run_id": "20261127_i75_od_route_portability",
+      "project_id": "i75",
+      "acceptance_status": "accepted",
+      "accepted_by_user": true,
+      "baseline_network_sha256": "3819734F7675AED5B3D8F1A6782D7403098FDB5E6CCE65BF764F53C830216D1C",
+      "accepted_simulation_metrics": {
+        "production_collisions": 0,
+        "production_teleports": 0
+      },
+      "post_acceptance_scenario_recheck": {
+        "demand_20pct": {
+          "collisions": 1,
+          "teleports": 1,
+          "event_seed": 303,
+          "status": "SAFETY_EVENT_DETECTED"
+        },
+        "production_baseline_changed": false
+      }
+    }
+  },
+  {
+    "case_id": "i75-mapped-network",
+    "source_run_id": "i75_nb_mapped_20261127_1648",
+    "corridor_id": "i75",
+    "agent": "Project Setup Agent",
+    "artifact_producer": "Baseline Acceptance",
+    "agent_status": "PASS",
+    "indexed": true,
+    "storage_root": "20261127_i75_nb_mapped_1648",
+    "manifest_layout": "nested_records",
+    "artifact_name": "baseline_acceptance",
+    "artifact_path": "acceptance.json",
+    "entry_scope": "legacy_unscoped",
+    "artifact_payload": {
+      "acceptance_status": "accepted",
+      "acceptance_scope": "network baseline only",
+      "simulation_acceptance": {
+        "status": "not_replaced"
+      }
+    }
+  }
+]

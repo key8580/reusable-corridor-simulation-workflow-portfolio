@@ -1,0 +1,158 @@
+schema_version: 1
+
+project:
+  id: i10
+  name: I-10 Corridor
+
+network:
+  type: freeway
+
+boundaries:
+  west:
+    name: I-10 interchange with US-90
+    active: true
+  east:
+    name: I-10 interchange with US-301
+    active: true
+  north:
+    name: ""
+    active: false
+  south:
+    name: ""
+    active: false
+
+directions:
+  EB:
+    enabled: true
+    origin_boundary: west
+    destination_boundary: east
+    origin_roadways:
+      - "27090000"
+      - "27090004"
+    destination_roadways:
+      - "72270000"
+      - "72270186"
+    origin_edges:
+      - "1543221584#0"
+      - "27269957#1"
+    destination_edges:
+      - "1522143865"
+      - "10868455"
+    corridor_order: ascending
+    source_demand_field: eb_ddhv
+  WB:
+    enabled: true
+    origin_boundary: east
+    destination_boundary: west
+    origin_roadways:
+      - "72270000"
+      - "72270183"
+    destination_roadways:
+      - "27090000"
+      - "27090001"
+    origin_edges:
+      - "1513979896"
+      - "904451548"
+    destination_edges:
+      - "1543200676#0"
+      - "27269924"
+    corridor_order: descending
+    source_demand_field: wb_ddhv
+  NB:
+    enabled: false
+    origin_boundary: south
+    destination_boundary: north
+    origin_roadways: []
+    destination_roadways: []
+    origin_edges: []
+    destination_edges: []
+  SB:
+    enabled: false
+    origin_boundary: north
+    destination_boundary: south
+    origin_roadways: []
+    destination_roadways: []
+    origin_edges: []
+    destination_edges: []
+
+inputs:
+  sequence_roadways:
+    - "27090000"
+    - "27090004"
+    - "72270000"
+    - "72270183"
+    - "72270186"
+  gis_aadt: "GIS data/aadt/aadt.shp"
+  gis_truck_volume: "GIS data/truck_volume/truck_volume.shp"
+  corridor_sequence: "experiments/i10_corridor/network_v1/i10_corridor_sequence_epsg26917.geojson"
+  source_network: "experiments/i10_corridor/network_v1/i10_source.net.xml"
+  corridor_network: "experiments/i10_corridor/network_v1/i10_source.net.xml"
+  boundary_demand: "experiments/i10_corridor/demand_v1/boundary_demand.csv"
+  ramp_inventory: "experiments/i10_corridor/demand_v1/ramp_inventory.csv"
+  ramp_mapping: "experiments/i10_corridor/demand_v1/ramp_mapping.json"
+  interchange_inventory: "experiments/i10_corridor/demand_v1/interchange_inventory.csv"
+
+od:
+  allocation_method: capped_proportional_downstream
+
+data_agent:
+  direction_factor_direction: EB
+
+route:
+  path_method: directed_breadth_first
+  mainline_corridor_buffer_m: 150
+
+simulation:
+  config_template: "experiments/i10_corridor/simulation_v1/simulation_template.sumocfg"
+  sumo_executable: sumo
+  smoke_duration: 600
+  production_duration: 3600
+  step_length: 1
+  truck_share: 0.1
+
+analysis:
+  detector_enabled: false
+  calibration_enabled: false
+
+scenario:
+  multipliers:
+    - 1.0
+    - 1.1
+    - 1.2
+
+accepted_shortfalls:
+  EB_destination_shortfall_veh_h: 209.44575
+  WB_OD_unallocated_veh_h: 239.12925000000018
+
+accepted_simulation_metrics:
+  smoke_collisions: 0
+  smoke_teleports: 0
+  production_collisions: 0
+  production_teleports: 0
+  scenario_demand_10pct_collisions: 0
+  scenario_demand_20pct_collisions: 0
+  scenario_demand_10pct_teleports: 0
+  scenario_demand_20pct_teleports: 0
+
+outputs:
+  corridor: experiments/i10_corridor
+  network: outputs/i10/network
+  data_agent: outputs/i10/data
+  od: outputs/i10/od
+  route: outputs/i10/routes
+  simulation: outputs/i10/simulation
+  traffic_analysis: outputs/i10/traffic_analysis
+  scenario: outputs/i10/scenarios
+  report: outputs/i10/report
+  runs: runs
+
+agents:
+  corridor_definition: experiments/i4_corridor/corridor_definition/corridor_definition_agent.py
+  data_preparation: experiments/i4_corridor/data_agent_v2/data_agent.py
+  od_generation: experiments/i4_corridor/od_agent_v1/od_agent.py
+  route_generation: experiments/i4_corridor/route_agent_v1/route_agent.py
+  simulation: experiments/i4_corridor/simulation_v1/simulation_agent.py
+  validation: experiments/i4_corridor/simulation_v1/validation_agent.py
+  traffic_analysis: experiments/i4_corridor/traffic_analysis_agent_v1/traffic_analysis_agent.py
+  scenario_analysis: experiments/i4_corridor/scenario_analysis_agent_v1/scenario_analysis_agent.py
+  report: experiments/i4_corridor/report_agent_v1/report_agent.py

@@ -1,0 +1,2927 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Corridor Simulation Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #172635;
+      background: #f3f6f8;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header {
+      padding: 22px max(24px, calc((100% - 1180px) / 2));
+      color: #fff;
+      background: #173c59;
+    }
+    header h1 { margin: 0 0 5px; font-size: 1.55rem; }
+    header p { margin: 0; color: #d3e2ec; }
+    main { max-width: 1180px; margin: 24px auto; padding: 0 20px; }
+    .notice {
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      border: 1px solid #b5cfe0;
+      border-radius: 8px;
+      background: #eaf3f8;
+      line-height: 1.5;
+    }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(290px, .8fr); gap: 18px; align-items: start; }
+    .card { padding: 20px; border: 1px solid #d5dee5; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px #18354a0a; }
+    .card + .card { margin-top: 16px; }
+    h2 { margin: 0 0 16px; font-size: 1.15rem; }
+    h3 { margin: 20px 0 10px; font-size: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    #full-pipeline-options[hidden] { display: none; }
+    .field { min-width: 0; }
+    label { display: block; margin-bottom: 5px; color: #334d60; font-size: .88rem; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      min-height: 38px;
+      padding: 8px 10px;
+      border: 1px solid #b8c5cf;
+      border-radius: 6px;
+      color: #172635;
+      background: #fff;
+      font: inherit;
+    }
+    textarea { min-height: 72px; resize: vertical; font-family: Consolas, monospace; font-size: .83rem; }
+    .mapping textarea { min-height: 54px; }
+    .boundary-row, .direction-row { padding: 12px 0; border-top: 1px solid #e6ebef; }
+    .boundary-row:first-of-type, .direction-row:first-of-type { border-top: 0; }
+    .row-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-weight: 700; text-transform: capitalize; }
+    .check { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+    .check input { width: auto; min-height: auto; }
+    .tag { padding: 3px 7px; border-radius: 99px; color: #24566f; background: #e4f2f7; font-size: .72rem; font-weight: 700; }
+    .subtle { color: #536978; font-size: .85rem; line-height: 1.5; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+    button {
+      min-height: 39px;
+      padding: 8px 13px;
+      border: 0;
+      border-radius: 6px;
+      color: #fff;
+      background: #176b8d;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button.secondary { color: #244254; background: #e5edf2; }
+    button:hover { filter: brightness(.95); }
+    .load-row { display: flex; gap: 8px; }
+    .load-row select { flex: 1; }
+    .status { margin: 8px 0 14px; padding: 9px 11px; border-radius: 6px; font-weight: 700; }
+    .status.READY, .status.COMPLETE { color: #165b37; background: #e5f5eb; }
+    .status.BLOCKED { color: #7a2727; background: #fae8e7; }
+    .status.INCOMPLETE { color: #70520f; background: #fff4d8; }
+    .finding { margin: 8px 0; padding: 10px; border-left: 3px solid #c34c43; background: #fbf3f2; font-size: .86rem; line-height: 1.4; }
+    .finding.warning { border-color: #bd8a21; background: #fff9e9; }
+    .finding strong { display: block; margin-bottom: 3px; }
+    pre { max-height: 360px; overflow: auto; padding: 12px; border-radius: 6px; background: #f3f6f8; font-size: .79rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .error { color: #8d2924; font-weight: 600; }
+    .view-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+    .view-tabs button[aria-selected="true"] { background: #173c59; }
+    .lineage-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+    .lineage-identity { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .identity-item { min-width: 0; padding: 11px; border: 1px solid #e1e8ed; border-radius: 6px; background: #f8fafb; }
+    .identity-item strong { display: block; margin-bottom: 4px; color: #536978; font-size: .78rem; text-transform: uppercase; }
+    .identity-item span { overflow-wrap: anywhere; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    th, td { padding: 9px; border-bottom: 1px solid #e2e8ec; text-align: left; vertical-align: top; }
+    th { color: #334d60; background: #f4f7f9; }
+    td code { overflow-wrap: anywhere; }
+    .lineage-status { margin: 12px 0; }
+    .lineage-status.VERIFIED { color: #165b37; }
+    .lineage-status.PARTIALLY_VERIFIED { color: #70520f; }
+    .lineage-status.LEGACY_UNVERIFIED { color: #70520f; }
+    .acceptance { margin: 9px 0; padding: 12px; border-left: 3px solid #176b8d; background: #f3f8fa; }
+    .acceptance p { margin: 5px 0; }
+    .viz-root {
+      --surface-1: #ffffff;
+      --text-primary: #172635;
+      --text-secondary: #536978;
+      --grid-line: #e6ebef;
+      --series-1: #257de0;
+      --status-good: #0aac23;
+      --status-warning: #fbb315;
+      --status-critical: #dc3c3d;
+    }
+    .steps { margin: 0 0 6px; padding-left: 20px; }
+    .steps li { margin: 3px 0; }
+    .notice details { margin-top: 6px; }
+    .notice summary { cursor: pointer; color: #24566f; font-weight: 600; }
+    .view-tabs .tab-number { display: inline-block; min-width: 18px; margin-right: 5px; padding: 0 5px; border-radius: 99px; background: #ffffff33; font-size: .78rem; text-align: center; }
+    aside.sticky { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; }
+    .boundary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .boundary-grid .boundary-row { padding: 10px 12px; border: 1px solid #e6ebef; border-radius: 8px; }
+    .boundary-grid .boundary-row.inactive { background: #f8fafb; }
+    .boundary-grid .boundary-row.inactive input[type="text"], .boundary-grid .boundary-row.inactive .field { opacity: .6; }
+    .direction-row.disabled .direction-body { display: none; }
+    .direction-disabled-note { display: none; margin: 0; }
+    .direction-row.disabled .direction-disabled-note { display: block; }
+    .path-badge { margin-left: 6px; font-size: .74rem; font-weight: 700; }
+    .path-badge.found { color: #165b37; }
+    .path-badge.missing, .path-badge.outside_project, .path-badge.not_a_file, .path-badge.invalid { color: #8d2924; }
+    .path-badge.empty { color: #8796a2; font-weight: 600; }
+    .map-box { height: 340px; margin-top: 10px; border: 1px solid #d5dee5; border-radius: 8px; background: #f8fafb; overflow: hidden; }
+    .map-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: .8rem; color: #334d60; }
+    .map-legend span::before { content: ""; display: inline-block; width: 18px; height: 4px; margin-right: 6px; vertical-align: middle; border-radius: 2px; background: var(--swatch); }
+    .edge-list { margin: 8px 0 0; padding: 0; list-style: none; font-size: .82rem; }
+    .edge-list li { padding: 2px 0; }
+    .edge-list .missing { color: #8d2924; font-weight: 700; }
+    .progress-bar { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin: 4px 0 6px; }
+    .progress-step { min-height: 58px; padding: 6px 4px; border: 1px solid #d5dee5; border-radius: 6px; color: #334d60; background: #f4f7f9; font-size: .72rem; font-weight: 600; line-height: 1.25; text-align: center; }
+    .progress-step strong { display: block; font-size: .86rem; }
+    .progress-step .step-state { display: block; margin-top: 2px; font-weight: 700; }
+    .progress-step.PASS, .progress-step.CONDITIONAL_PASS { border-color: #9fd3b0; color: #165b37; background: #e5f5eb; }
+    .progress-step.CONDITIONAL_PASS { background: #eef7e8; }
+    .progress-step.READY { border-color: #8cc0da; color: #124f69; background: #e4f2f7; }
+    .progress-step.NEEDS_APPROVAL { border-color: #e3c06b; color: #70520f; background: #fff4d8; }
+    .progress-step.BLOCKED, .progress-step.FAIL { border-color: #e7b3b0; color: #7a2727; background: #fae8e7; }
+    .progress-step.selected { outline: 3px solid #173c59; outline-offset: 1px; }
+    .progress-legend { margin: 0 0 10px; }
+    #workflow-gate-detail:empty { display: none; }
+    .log-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .log-toolbar h2 { margin: 0; }
+    pre.log .log-error { display: block; color: #8d2924; background: #fae8e7; font-weight: 700; }
+    pre.log .log-warning { display: block; color: #70520f; background: #fff4d8; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .tile { padding: 12px; border: 1px solid #e1e8ed; border-radius: 8px; background: #f8fafb; }
+    .tile .tile-label { display: block; color: var(--text-secondary); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+    .tile .tile-value { display: block; margin-top: 4px; color: var(--text-primary); font-size: 1.45rem; font-weight: 700; }
+    .tile .tile-sub { display: block; color: var(--text-secondary); font-size: .78rem; }
+    .tile.warn { border-color: #e3c06b; background: #fff9e9; }
+    .tile.critical { border-color: #e7b3b0; background: #fbf3f2; }
+    .banner { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 14px 16px; border: 1px solid; border-radius: 10px; line-height: 1.45; }
+    .banner .banner-icon { flex: none; width: 26px; height: 26px; border-radius: 50%; color: #0b0b0b; font-weight: 800; line-height: 26px; text-align: center; }
+    .banner.good { border-color: #9fd3b0; background: #eef8f1; }
+    .banner.good .banner-icon { color: #fff; background: var(--status-good); }
+    .banner.warning { border-color: #e3c06b; background: #fff9e9; }
+    .banner.warning .banner-icon { background: var(--status-warning); }
+    .banner.critical { border-color: #e7b3b0; background: #fbf3f2; }
+    .banner.critical .banner-icon { color: #fff; background: var(--status-critical); }
+    .banner.inline { margin: 10px 0; }
+    .chart-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 8px; }
+    .chart-toolbar .field { max-width: 300px; }
+    .chart-wrap { position: relative; }
+    .chart-wrap svg { display: block; width: 100%; max-width: 960px; height: auto; }
+    .chart-tooltip { position: absolute; z-index: 2; padding: 7px 9px; border: 1px solid #d5dee5; border-radius: 6px; color: var(--text-primary); background: #fff; box-shadow: 0 2px 8px #18354a22; font-size: .8rem; pointer-events: none; white-space: nowrap; }
+    .delta-up { color: #7a2727; }
+    .delta-down { color: #165b37; }
+    @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } aside.sticky { position: static; max-height: none; } .progress-bar { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .boundary-grid, .grid, .lineage-toolbar { grid-template-columns: 1fr; } header { padding: 18px 20px; } main { margin-top: 16px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Corridor Simulation Dashboard</h1>
+    <p>Configure corridors, review readiness, and trace workflow evidence.</p>
+  </header>
+  <main>
+    <div class="notice">
+      <ol class="steps">
+        <li><strong>Corridor setup</strong> — describe the corridor and its input files, then save a new YAML under <code>configs/</code>.</li>
+        <li><strong>G0 preparation</strong> — generate and review candidate inputs and the network (new corridors only).</li>
+        <li><strong>Run workflow</strong> — start G1–G6, then run and approve G7–G11 one gate at a time.</li>
+        <li><strong>Results</strong> and <strong>Run lineage</strong> — read the traffic results and trace every artifact behind them.</li>
+      </ol>
+      <details>
+        <summary>More about readiness checks</summary>
+        <p class="subtle">The Project Setup profile checks configuration structure and the eight required input files.
+        The Full pipeline profile evaluates run-scoped evidence from a schema-v2 manifest; it does not execute stages by itself.
+        The dashboard never overwrites an existing configuration file.</p>
+      </details>
+    </div>
+    <nav class="view-tabs" role="tablist" aria-label="Dashboard views">
+      <button type="button" id="tab-setup" role="tab" aria-selected="true" aria-controls="setup-view"><span class="tab-number">1</span>Corridor setup</button>
+      <button type="button" id="tab-g0" role="tab" aria-selected="false" aria-controls="g0-view"><span class="tab-number">2</span>G0 preparation</button>
+      <button type="button" id="tab-workflow" role="tab" aria-selected="false" aria-controls="workflow-view"><span class="tab-number">3</span>Run workflow</button>
+      <button type="button" id="tab-results" role="tab" aria-selected="false" aria-controls="results-view"><span class="tab-number">4</span>Results</button>
+      <button type="button" id="tab-lineage" role="tab" aria-selected="false" aria-controls="lineage-view"><span class="tab-number">5</span>Run lineage</button>
+    </nav>
+    <section id="setup-view" role="tabpanel" aria-labelledby="tab-setup">
+    <div class="layout">
+      <section>
+        <div class="card">
+          <div class="load-row">
+            <select id="config-list" aria-label="Existing configuration"></select>
+            <button type="button" class="secondary" id="load-button">Load</button>
+          </div>
+          <p id="template-note" class="subtle"></p>
+          <h2>Corridor details</h2>
+          <div class="grid">
+            <div class="field"><label for="project-id">Project ID</label><input id="project-id" autocomplete="off"></div>
+            <div class="field"><label for="project-name">Project name</label><input id="project-name" autocomplete="off"></div>
+            <div class="field"><label for="network-type">Network type</label><input id="network-type" value="freeway"></div>
+            <div class="field"><label for="freeway-name">Freeway name used in GIS descriptions</label><input id="freeway-name" autocomplete="off"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Geographic boundaries</h2>
+          <p class="subtle">Tick the boundaries the corridor uses. Inactive boundaries are kept in the file but greyed out.</p>
+          <div id="boundaries" class="boundary-grid"></div>
+        </div>
+
+        <div class="card">
+          <h2>Travel directions</h2>
+          <p class="subtle">Each enabled direction must have active origin/destination boundaries and non-empty edge and roadway mappings. Disabled directions are collapsed.</p>
+          <div id="directions"></div>
+        </div>
+
+        <div class="card">
+          <h2>Corridor map preview</h2>
+          <p class="subtle">Draws the corridor sequence and every configured origin/destination edge from the corridor network, so a mistyped edge ID shows up before a run. Uses the values currently in the form; nothing is saved.</p>
+          <div class="actions" style="margin-top:0">
+            <button type="button" class="secondary" id="map-preview-button">Preview map</button>
+          </div>
+          <div id="map-status" class="subtle" role="status" aria-live="polite"></div>
+          <div id="map-box" class="map-box" hidden></div>
+          <div id="map-legend" class="map-legend" hidden>
+            <span style="--swatch:#173c59">Corridor sequence</span>
+            <span style="--swatch:#257de0">Origin edges</span>
+            <span style="--swatch:#f47230">Destination edges</span>
+          </div>
+          <ul id="map-edges" class="edge-list"></ul>
+        </div>
+
+        <div class="card">
+          <h2>Project Setup input files</h2>
+          <p class="subtle">Paths are resolved from the project root. Optional extra input keys are preserved in the JSON field below.</p>
+          <div id="required-inputs" class="grid"></div>
+        </div>
+
+        <div class="card">
+          <h2>G0 raw-source inputs</h2>
+          <p class="subtle">Provide the raw network and GIS sources, then list the roadway IDs forming one connected mainline carriageway in corridor order. G0 creates the corridor sequence, candidate network, and generated demand/inventories from these sources.</p>
+          <div id="g0-source-inputs" class="grid"></div>
+          <div class="field">
+            <label for="sequence-roadways">Ordered mainline roadway IDs</label>
+            <textarea id="sequence-roadways" placeholder="One roadway ID per line, in corridor order"></textarea>
+          </div>
+          <h3>Additional inputs (JSON object)</h3>
+          <textarea id="additional-inputs" spellcheck="false" aria-label="Additional inputs JSON"></textarea>
+        </div>
+
+        <div class="card">
+          <h2>Simulation and outputs</h2>
+          <div class="grid">
+            <div class="field"><label for="smoke-duration">Smoke duration (seconds)</label><input id="smoke-duration" type="number" min="1"></div>
+            <div class="field"><label for="production-duration">Production duration (seconds)</label><input id="production-duration" type="number" min="1"></div>
+            <div class="field"><label for="step-length">Step length (seconds)</label><input id="step-length" type="number" min="0.01" step="any"></div>
+            <div class="field"><label for="truck-share">Truck share (0 to 1)</label><input id="truck-share" type="number" min="0" max="1" step="any"></div>
+            <div class="field"><label for="sumo-executable">SUMO executable (optional)</label><input id="sumo-executable" placeholder="sumo or full executable path"></div>
+            <div class="field"><label for="output-runs">Run output path</label><input id="output-runs"></div>
+          </div>
+          <h3>Other optional sections (JSON object)</h3>
+          <textarea id="optional-sections" spellcheck="false" aria-label="Optional sections JSON"></textarea>
+          <div class="grid" style="margin-top:12px">
+            <div class="field">
+              <label for="readiness-profile">Readiness profile</label>
+              <select id="readiness-profile">
+                <option value="project_setup">Project Setup</option>
+                <option value="full_pipeline">Full pipeline</option>
+              </select>
+            </div>
+            <div id="full-pipeline-options" class="grid" hidden>
+              <div class="field">
+                <label for="pipeline-target">Pipeline target</label>
+                <select id="pipeline-target">
+                  <option value="smoke">Smoke readiness</option>
+                  <option value="production">Production readiness</option>
+                  <option value="workflow_complete">Workflow complete</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="run-id">Existing run ID (optional for preflight)</label>
+                <input id="run-id" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="execution-id">Execution ID (when run ID has retries)</label>
+                <input id="execution-id" autocomplete="off">
+              </div>
+            </div>
+          </div>
+          <div class="grid" style="margin-top:12px">
+            <div class="field"><label for="save-filename">New filename</label><input id="save-filename" value="new_corridor.yaml" autocomplete="off"></div>
+          </div>
+          <p id="save-hint" class="subtle">Saving always creates a new file. After loading a configuration, the next version name is suggested here.</p>
+          <div class="actions">
+            <button type="button" id="check-button">Check readiness</button>
+            <button type="button" class="secondary" id="save-button">Save as new version</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sticky">
+        <div class="card">
+          <h2>Readiness report</h2>
+          <div id="report-status" class="subtle">Load or edit a configuration, then check readiness.</div>
+          <div id="report-findings"></div>
+          <div id="save-result" class="subtle"></div>
+        </div>
+        <div class="card">
+          <h2>Versioned YAML preview</h2>
+          <pre id="yaml-preview">The normalized YAML will appear here after checking or saving.</pre>
+        </div>
+      </aside>
+    </div>
+    </section>
+    <section id="g0-view" role="tabpanel" aria-labelledby="tab-g0" hidden>
+      <div class="card">
+        <h2>Generate G0 corridor inputs</h2>
+        <p class="subtle">Save a raw-source corridor configuration in Corridor setup first. G0 runs the existing preparation tool and writes candidates under the configured run output directory. It does not start G1–G6.</p>
+        <div class="grid">
+          <div class="field">
+            <label for="g0-config-select">Raw-source configuration</label>
+            <select id="g0-config-select"><option value="">Loading configurations…</option></select>
+          </div>
+          <div class="field">
+            <label for="g0-run-id">New G0 run ID</label>
+            <input id="g0-run-id" autocomplete="off" placeholder="e.g. corridor_prep_20261201">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="start-g0">Generate candidates</button>
+          <button type="button" class="secondary" id="refresh-g0-jobs">Refresh G0 jobs</button>
+        </div>
+        <div id="g0-start-status" class="subtle" role="status" aria-live="polite"></div>
+      </div>
+      <div class="card">
+        <h2>Review G0 candidates and accept</h2>
+        <p class="subtle">Inspect the sequence, demand, inventories, and mapping candidates. Resolve ramp-review rows and map ramps to verified SUMO paths. Open the candidate network path in NetEdit and review it before accepting; G4 still performs its own mapping audit. If you edit candidate files, edit the project paths shown below; acceptance records their current checksums.</p>
+        <div class="field">
+          <label for="g0-job-select">G0 preparation / acceptance job</label>
+          <select id="g0-job-select"><option value="">Start or refresh to load G0 jobs</option></select>
+        </div>
+        <div id="g0-job-status" class="subtle" role="status" aria-live="polite">Select or start a G0 preparation job.</div>
+        <div id="g0-candidates"></div>
+        <div class="actions">
+          <button type="button" class="secondary" id="refresh-g0-candidates">Refresh candidate paths and checksums</button>
+        </div>
+        <div class="grid">
+          <div class="field"><label for="g0-reviewer">Reviewer</label><input id="g0-reviewer" class="reviewer-input" placeholder="Your name" autocomplete="name"></div>
+        </div>
+        <div class="field">
+          <label for="g0-review-notes">Review notes</label>
+          <textarea id="g0-review-notes" placeholder="Describe the GIS, demand, ramp-mapping, and NetEdit review."></textarea>
+        </div>
+        <label class="check"><input id="g0-review-confirmed" type="checkbox"> I reviewed the generated inputs and network and am ready to accept the current candidate files.</label>
+        <div class="actions">
+          <button type="button" id="accept-g0" disabled>Accept reviewed inputs and network</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="log-toolbar">
+          <h2>G0 process output</h2>
+          <button type="button" class="secondary copy-log" data-log="g0-log">Copy log</button>
+        </div>
+        <pre id="g0-log" class="log">No G0 process has been selected.</pre>
+      </div>
+    </section>
+    <section id="lineage-view" role="tabpanel" aria-labelledby="tab-lineage" hidden>
+      <div class="card">
+        <h2>Execution lineage</h2>
+        <p class="subtle">Select one exact run and execution. This view verifies registered checksums and keeps retries separate.</p>
+        <div class="lineage-toolbar">
+          <div class="field">
+            <label for="lineage-run-select">Run / execution</label>
+            <select id="lineage-run-select"><option value="">Refresh the run list</option></select>
+          </div>
+          <div class="actions">
+            <button type="button" id="refresh-lineage-runs">Refresh runs</button>
+            <button type="button" class="secondary" id="load-lineage">Open lineage</button>
+          </div>
+        </div>
+        <div id="lineage-status" class="lineage-status subtle" role="status" aria-live="polite">Load runs to inspect their provenance and acceptance history.</div>
+        <div id="lineage-identity" class="lineage-identity"></div>
+      </div>
+      <div class="card">
+        <h2>Stage history</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Stage / agent</th><th>Status</th><th>Started</th><th>Completed</th><th>Warnings / errors</th></tr></thead>
+            <tbody id="lineage-stages"><tr><td colspan="5" class="subtle">Select an execution to view its stages.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Artifact lineage</h2>
+        <p class="subtle">Input links resolve by artifact ID. A missing link is shown as unresolved rather than inferred.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Artifact</th><th>Producer</th><th>Artifact ID / checksum</th><th>Inputs</th><th>Integrity</th><th>Path</th></tr></thead>
+            <tbody id="lineage-artifacts"><tr><td colspan="6" class="subtle">Select an execution to view its artifacts.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Acceptance decisions</h2>
+        <div id="lineage-acceptances" class="subtle">Acceptance decisions will appear with their exact subject artifact, gate, reviewer, and notes.</div>
+      </div>
+      <div class="card">
+        <h2>JSON artifact preview</h2>
+        <div class="lineage-toolbar">
+          <div class="field">
+            <label for="lineage-artifact-select">Registered JSON artifact</label>
+            <select id="lineage-artifact-select"><option value="">Select an artifact</option></select>
+          </div>
+          <button type="button" class="secondary" id="load-artifact">Load artifact</button>
+        </div>
+        <pre id="lineage-artifact-preview">Select a registered JSON artifact to inspect its verified contents.</pre>
+      </div>
+    </section>
+    <section id="workflow-view" role="tabpanel" aria-labelledby="tab-workflow" hidden>
+      <div class="card">
+        <h2>Start a corridor workflow</h2>
+        <p class="subtle">The dashboard snapshots the selected configuration and starts G1–G6 only after Project Setup readiness passes. Each later stage is a separate, readiness-gated action.</p>
+        <div class="grid">
+          <div class="field">
+            <label for="workflow-config-select">Configuration</label>
+            <select id="workflow-config-select"><option value="">Loading configurations…</option></select>
+          </div>
+          <div class="field">
+            <label for="workflow-run-id">New logical run ID</label>
+            <input id="workflow-run-id" autocomplete="off" placeholder="e.g. corridor_run_20261129">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="start-workflow">Start G1–G6</button>
+          <button type="button" class="secondary" id="refresh-workflow-jobs">Refresh executions</button>
+        </div>
+        <div id="workflow-start-status" class="subtle" role="status" aria-live="polite"></div>
+      </div>
+      <div class="card">
+        <h2>Execution control</h2>
+        <div id="workflow-progress" class="progress-bar" role="list" aria-label="Workflow gates G0 to G11"></div>
+        <p id="workflow-progress-note" class="subtle progress-legend">Select an execution to see its gate progress. Click a gate for details.</p>
+        <div id="workflow-gate-detail"></div>
+        <div class="grid">
+          <div class="field">
+            <label for="workflow-job-select">Run / execution</label>
+            <select id="workflow-job-select"><option value="">Start or refresh to load executions</option></select>
+          </div>
+          <div class="field">
+            <label for="workflow-stage-select">Next stage</label>
+            <select id="workflow-stage-select">
+              <option value="G7">G7 — Smoke simulation</option>
+              <option value="G8">G8 — Validation</option>
+              <option value="G9">G9 — Production simulation</option>
+              <option value="G10">G10 — Traffic analysis and scenarios</option>
+              <option value="G11">G11 — Report and run registry</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="check-workflow-readiness" class="secondary">Check readiness</button>
+          <button type="button" id="run-workflow-stage">Run selected stage</button>
+          <button type="button" class="secondary" id="view-workflow-results">View results</button>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label class="check" for="auto-open-sumo-gui">
+            <input id="auto-open-sumo-gui" type="checkbox" disabled>
+            Auto-open the production run in SUMO-GUI after successful G9
+          </label>
+          <p class="subtle">This reruns the execution's production .sumocfg in SUMO-GUI. Its output files are isolated from the completed run. Requires SUMO-GUI beside the configured SUMO executable or on PATH.</p>
+        </div>
+        <div id="workflow-job-status" class="subtle" role="status" aria-live="polite">Select a run execution to inspect its status.</div>
+        <div id="workflow-readiness"></div>
+      </div>
+      <div class="card">
+        <h2>Review and accept an exact artifact</h2>
+        <p class="subtle">Review the artifact in Run lineage first. The existing runner verifies the artifact ID, checksum, gate, and execution before recording any decision.</p>
+        <div id="approval-lineage-status" class="subtle" role="status">Select an execution to load its gate artifacts.</div>
+        <div id="approval-backlog-warning"></div>
+        <div class="grid">
+          <div class="field">
+            <label for="acceptance-gate">Gate</label>
+            <select id="acceptance-gate">
+              <option value="G4">G4 — Ramp mapping review</option>
+              <option value="G5">G5 — OD baseline</option>
+              <option value="G6">G6 — Route baseline</option>
+              <option value="G8">G8 — Validation</option>
+              <option value="G10">G10 — Traffic / scenario results</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="accepted-by">Reviewer</label>
+            <input id="accepted-by" class="reviewer-input" placeholder="Your name" autocomplete="name">
+          </div>
+        </div>
+        <div id="single-acceptance-fields" class="grid">
+          <div class="field"><label for="accepted-artifact-select">Gate artifact</label><select id="accepted-artifact-select"><option value="">Select a workflow execution first</option></select></div>
+          <div class="field"><label for="accepted-artifact-id">Exact artifact ID</label><input id="accepted-artifact-id" readonly></div>
+          <div class="field"><label for="accepted-sha256">Exact SHA-256</label><input id="accepted-sha256" readonly></div>
+        </div>
+        <div id="g10-acceptance-fields" hidden>
+          <div class="grid">
+            <div class="field"><label for="accepted-traffic-select">Traffic summary</label><select id="accepted-traffic-select"><option value="">Do not accept traffic analysis</option></select></div>
+            <div class="field"><label for="accepted-traffic-id">Traffic artifact ID</label><input id="accepted-traffic-id" readonly></div>
+            <div class="field"><label for="accepted-traffic-sha256">Traffic SHA-256</label><input id="accepted-traffic-sha256" readonly></div>
+            <div class="field"><label for="accepted-scenario-select">Scenario comparison</label><select id="accepted-scenario-select"><option value="">Do not accept scenarios</option></select></div>
+            <div class="field"><label for="accepted-scenario-id">Scenario artifact ID</label><input id="accepted-scenario-id" readonly></div>
+            <div class="field"><label for="accepted-scenario-sha256">Scenario SHA-256</label><input id="accepted-scenario-sha256" readonly></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="acceptance-notes">Review notes</label>
+          <textarea id="acceptance-notes" placeholder="Record what you reviewed and any accepted limitations."></textarea>
+        </div>
+        <div class="actions">
+          <button type="button" id="accept-workflow-gate">Record approval and continue</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="log-toolbar">
+          <h2>Workflow process output</h2>
+          <button type="button" class="secondary copy-log" data-log="workflow-log">Copy log</button>
+        </div>
+        <pre id="workflow-log" class="log">No workflow process has been selected.</pre>
+      </div>
+    </section>
+    <section id="results-view" class="viz-root" role="tabpanel" aria-labelledby="tab-results" hidden>
+      <div class="card">
+        <h2>Simulation results</h2>
+        <p class="subtle">Reads the verified G7 smoke report, G9 production report and G10 scenario comparison for one run execution. Every number comes from a registered artifact whose checksum is checked on read.</p>
+        <div class="lineage-toolbar">
+          <div class="field">
+            <label for="results-run-select">Run / execution</label>
+            <select id="results-run-select"><option value="">Loading runs…</option></select>
+          </div>
+          <div class="actions">
+            <button type="button" class="secondary" id="refresh-results-runs">Refresh runs</button>
+            <button type="button" id="load-results">Show results</button>
+          </div>
+        </div>
+        <div id="results-status" class="subtle" role="status" aria-live="polite"></div>
+      </div>
+      <div id="results-backlog"></div>
+      <div class="card">
+        <h2>Production run (G9)</h2>
+        <div id="results-tiles" class="tiles"><p class="subtle">Select a run execution to see its production metrics.</p></div>
+        <p class="subtle" style="margin-bottom:0">The project's SUMO configurations set <code>time-to-teleport</code> to −1, so teleports are switched off and always read 0. Jammed traffic shows up instead as vehicles still waiting to enter or still running at the end.</p>
+      </div>
+      <div class="card">
+        <h2>Demand scenarios (G10)</h2>
+        <div class="chart-toolbar">
+          <div class="field">
+            <label for="results-metric">Metric</label>
+            <select id="results-metric">
+              <option value="waiting">Vehicles waiting to enter</option>
+              <option value="mean_speed_m_s">Mean speed</option>
+              <option value="mean_trip_duration_s">Mean trip duration</option>
+              <option value="mean_time_loss_s">Mean time loss</option>
+              <option value="mean_waiting_s">Mean waiting time per vehicle</option>
+              <option value="completed_trips">Completed trips</option>
+              <option value="inserted">Vehicles inserted</option>
+            </select>
+          </div>
+        </div>
+        <div id="results-chart" class="chart-wrap"><p class="subtle">No scenario comparison loaded.</p></div>
+        <div class="table-wrap" style="margin-top:12px">
+          <table>
+            <thead><tr><th>Scenario</th><th>Demand</th><th>Loaded</th><th>Inserted</th><th>Waiting to enter</th><th>Completed</th><th>Mean speed</th><th>Mean trip duration</th><th>Mean time loss</th><th>Status</th></tr></thead>
+            <tbody id="results-scenario-rows"><tr><td colspan="10" class="subtle">No scenario comparison loaded.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Smoke run (G7) and accepted shortfalls</h2>
+        <div id="results-smoke" class="tiles"><p class="subtle">No smoke report loaded.</p></div>
+        <h3>Accepted shortfalls recorded with the production run</h3>
+        <div id="results-shortfalls" class="subtle">None loaded.</div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const directions = ["EB", "WB", "NB", "SB"];
+    const boundaryNames = ["north", "south", "east", "west"];
+    const requiredInputs = [
+      ["gis_aadt", "GIS AADT"],
+      ["gis_truck_volume", "GIS truck volume"],
+      ["corridor_sequence", "Corridor sequence"],
+      ["corridor_network", "Corridor network"],
+      ["boundary_demand", "Boundary demand"],
+      ["ramp_inventory", "Ramp inventory"],
+      ["ramp_mapping", "Ramp mapping"],
+      ["interchange_inventory", "Interchange inventory"]
+    ];
+    const g0SourceInputs = [
+      ["source_network", "Raw SUMO/OSM network"],
+      ["gis_ramp_function", "GIS ramp-function layer"],
+      ["gis_interchanges", "GIS interchange layer"]
+    ];
+    const optionalInputKeys = ["ramp_attachments"];
+    const managedInputs = new Set([
+      ...requiredInputs.map(([key]) => key),
+      ...g0SourceInputs.map(([key]) => key),
+      ...optionalInputKeys,
+      "sequence_roadways"
+    ]);
+    const mappingFields = [
+      ["origin_edges", "Origin edges"],
+      ["destination_edges", "Destination edges"],
+      ["origin_roadways", "Origin roadways"],
+      ["destination_roadways", "Destination roadways"]
+    ];
+    let sourceConfig = {};
+
+    function defaultConfig() {
+      return {
+        schema_version: 1,
+        project: { id: "", name: "" },
+        network: { type: "freeway" },
+        boundaries: Object.fromEntries(boundaryNames.map(name => [name, { name: "", active: false }])),
+        directions: {},
+        inputs: {},
+        simulation: { smoke_duration: 600, production_duration: 3600, step_length: 1, truck_share: 0.1 },
+        outputs: { runs: "runs" }
+      };
+    }
+
+    function setValue(id, value) {
+      document.getElementById(id).value = value == null ? "" : String(value);
+    }
+
+    function splitList(value) {
+      return value.split(/[\n,]/).map(item => item.trim()).filter(Boolean);
+    }
+
+    function renderEditor(config) {
+      const base = config && typeof config === "object" ? config : defaultConfig();
+      const project = base.project || {};
+      const network = base.network || {};
+      setValue("project-id", project.id);
+      setValue("project-name", project.name);
+      setValue("network-type", network.type || "freeway");
+      setValue("freeway-name", network.freeway_name);
+
+      document.getElementById("boundaries").replaceChildren();
+      for (const name of boundaryNames) {
+        const boundary = (base.boundaries || {})[name] || {};
+        const row = document.createElement("div");
+        row.className = "boundary-row";
+        row.innerHTML = `
+          <div class="row-title">
+            <span>${name}</span>
+            <label class="check"><input id="boundary-${name}-active" type="checkbox"> Active</label>
+          </div>
+          <div class="field"><label for="boundary-${name}-name">Boundary name</label><input id="boundary-${name}-name" type="text"></div>`;
+        row.querySelector(`#boundary-${name}-name`).value = boundary.name || "";
+        const activeBox = row.querySelector(`#boundary-${name}-active`);
+        activeBox.checked = boundary.active === true;
+        const syncBoundary = () => row.classList.toggle("inactive", !activeBox.checked);
+        activeBox.addEventListener("change", syncBoundary);
+        syncBoundary();
+        document.getElementById("boundaries").append(row);
+      }
+
+      document.getElementById("directions").replaceChildren();
+      for (const direction of directions) {
+        const definition = (base.directions || {})[direction] || {};
+        const row = document.createElement("div");
+        row.className = "direction-row";
+        const boundaryOptions = boundaryNames.map(name => `<option value="${name}">${name}</option>`).join("");
+        row.innerHTML = `
+          <div class="row-title">
+            <span>${direction}</span>
+            <label class="check"><input id="direction-${direction}-enabled" type="checkbox"> Enabled</label>
+          </div>
+          <p class="subtle direction-disabled-note">Disabled. Tick Enabled to configure this direction; its saved values are kept.</p>
+          <div class="direction-body">
+          <div class="grid">
+            <div class="field"><label for="direction-${direction}-origin">Origin boundary</label><select id="direction-${direction}-origin"><option value="">Select</option>${boundaryOptions}</select></div>
+            <div class="field"><label for="direction-${direction}-destination">Destination boundary</label><select id="direction-${direction}-destination"><option value="">Select</option>${boundaryOptions}</select></div>
+          </div>
+          <div class="grid mapping" style="margin-top:10px">
+            ${mappingFields.map(([key, label]) => `<div class="field"><label for="direction-${direction}-${key}">${label}</label><textarea id="direction-${direction}-${key}" placeholder="One value per line or comma-separated"></textarea></div>`).join("")}
+          </div>
+          </div>`;
+        const enabledBox = row.querySelector(`#direction-${direction}-enabled`);
+        enabledBox.checked = definition.enabled === true;
+        const syncDirection = () => row.classList.toggle("disabled", !enabledBox.checked);
+        enabledBox.addEventListener("change", syncDirection);
+        syncDirection();
+        row.querySelector(`#direction-${direction}-origin`).value = definition.origin_boundary || "";
+        row.querySelector(`#direction-${direction}-destination`).value = definition.destination_boundary || "";
+        for (const [key] of mappingFields) {
+          const value = Array.isArray(definition[key]) ? definition[key].join("\n") : "";
+          row.querySelector(`#direction-${direction}-${key}`).value = value;
+        }
+        document.getElementById("directions").append(row);
+      }
+
+      const inputs = base.inputs || {};
+      const inputContainer = document.getElementById("required-inputs");
+      inputContainer.replaceChildren();
+      for (const [key, label] of [...requiredInputs, ...optionalInputKeys.map(key => [key, `${key} (optional)`])]) {
+        const field = document.createElement("div");
+        field.className = "field";
+        const required = requiredInputs.some(([requiredKey]) => requiredKey === key);
+        field.innerHTML = `<label for="input-${key}">${label} ${required ? '<span class="tag">required by profile</span>' : ""}<span class="path-badge" data-path-key="${key}" aria-live="polite"></span></label><input id="input-${key}" class="path-input" data-path-key="${key}" autocomplete="off">`;
+        field.querySelector("input").value = typeof inputs[key] === "string" ? inputs[key] : "";
+        inputContainer.append(field);
+      }
+      const g0InputContainer = document.getElementById("g0-source-inputs");
+      g0InputContainer.replaceChildren();
+      for (const [key, label] of g0SourceInputs) {
+        const field = document.createElement("div");
+        field.className = "field";
+        field.innerHTML = `<label for="input-${key}">${label}<span class="path-badge" data-path-key="${key}" aria-live="polite"></span></label><input id="input-${key}" class="path-input" data-path-key="${key}" autocomplete="off">`;
+        field.querySelector("input").value = typeof inputs[key] === "string" ? inputs[key] : "";
+        g0InputContainer.append(field);
+      }
+      const sequenceRoadways = Array.isArray(inputs.sequence_roadways)
+        ? inputs.sequence_roadways.join("\n")
+        : "";
+      setValue("sequence-roadways", sequenceRoadways);
+      const additionalInputs = Object.fromEntries(Object.entries(inputs).filter(([key]) => !managedInputs.has(key)));
+      setValue("additional-inputs", JSON.stringify(additionalInputs, null, 2));
+
+      const simulation = base.simulation || {};
+      setValue("smoke-duration", simulation.smoke_duration);
+      setValue("production-duration", simulation.production_duration);
+      setValue("step-length", simulation.step_length);
+      setValue("truck-share", simulation.truck_share);
+      setValue("sumo-executable", simulation.sumo_executable);
+      setValue("output-runs", (base.outputs || {}).runs);
+      const optional = {};
+      for (const key of ["od", "analysis", "scenario", "accepted_shortfalls", "extensions"]) {
+        if (Object.prototype.hasOwnProperty.call(base, key)) optional[key] = base[key];
+      }
+      setValue("optional-sections", JSON.stringify(optional, null, 2));
+      schedulePathCheck(0);
+    }
+
+    function numericOrText(value) {
+      const trimmed = value.trim();
+      if (!trimmed) return "";
+      const numeric = Number(trimmed);
+      return Number.isFinite(numeric) ? numeric : trimmed;
+    }
+
+    function readJsonObject(id, label) {
+      let value;
+      try {
+        value = JSON.parse(document.getElementById(id).value || "{}");
+      } catch (error) {
+        throw new Error(`${label} must be valid JSON: ${error.message}`);
+      }
+      if (!value || Array.isArray(value) || typeof value !== "object") {
+        throw new Error(`${label} must be a JSON object.`);
+      }
+      return value;
+    }
+
+    function buildConfig() {
+      const config = structuredClone(sourceConfig && Object.keys(sourceConfig).length ? sourceConfig : defaultConfig());
+      config.schema_version = 1;
+      config.project = { ...(config.project || {}), id: document.getElementById("project-id").value.trim(), name: document.getElementById("project-name").value.trim() };
+      config.network = { ...(config.network || {}), type: document.getElementById("network-type").value.trim() };
+      const freewayName = document.getElementById("freeway-name").value.trim();
+      if (freewayName) config.network.freeway_name = freewayName;
+      else delete config.network.freeway_name;
+      config.boundaries = config.boundaries || {};
+      for (const name of boundaryNames) {
+        config.boundaries[name] = {
+          ...(config.boundaries[name] || {}),
+          name: document.getElementById(`boundary-${name}-name`).value.trim(),
+          active: document.getElementById(`boundary-${name}-active`).checked
+        };
+      }
+      config.directions = config.directions || {};
+      for (const direction of directions) {
+        const old = config.directions[direction] || {};
+        const definition = { ...old, enabled: document.getElementById(`direction-${direction}-enabled`).checked };
+        definition.origin_boundary = document.getElementById(`direction-${direction}-origin`).value;
+        definition.destination_boundary = document.getElementById(`direction-${direction}-destination`).value;
+        for (const [key] of mappingFields) {
+          definition[key] = splitList(document.getElementById(`direction-${direction}-${key}`).value);
+        }
+        config.directions[direction] = definition;
+      }
+
+      const inputs = { ...(config.inputs || {}) };
+      for (const [key] of requiredInputs) inputs[key] = document.getElementById(`input-${key}`).value.trim();
+      for (const [key] of g0SourceInputs) {
+        const value = document.getElementById(`input-${key}`).value.trim();
+        if (value) inputs[key] = value;
+        else delete inputs[key];
+      }
+      const sequenceRoadways = splitList(document.getElementById("sequence-roadways").value);
+      if (sequenceRoadways.length) inputs.sequence_roadways = sequenceRoadways;
+      else delete inputs.sequence_roadways;
+      for (const key of optionalInputKeys) {
+        const value = document.getElementById(`input-${key}`).value.trim();
+        if (value) inputs[key] = value;
+        else delete inputs[key];
+      }
+      const additionalInputs = readJsonObject("additional-inputs", "Additional inputs");
+      for (const key of managedInputs) {
+        if (Object.prototype.hasOwnProperty.call(additionalInputs, key)) {
+          throw new Error(`Additional inputs must not redefine managed key "${key}".`);
+        }
+      }
+      config.inputs = { ...inputs, ...additionalInputs };
+
+      config.simulation = {
+        ...(config.simulation || {}),
+        smoke_duration: numericOrText(document.getElementById("smoke-duration").value),
+        production_duration: numericOrText(document.getElementById("production-duration").value),
+        step_length: numericOrText(document.getElementById("step-length").value),
+        truck_share: numericOrText(document.getElementById("truck-share").value)
+      };
+      const sumoExecutable = document.getElementById("sumo-executable").value.trim();
+      if (sumoExecutable) config.simulation.sumo_executable = sumoExecutable;
+      else delete config.simulation.sumo_executable;
+      config.outputs = { ...(config.outputs || {}), runs: document.getElementById("output-runs").value.trim() };
+      const optionalSections = readJsonObject("optional-sections", "Optional sections");
+      for (const key of ["od", "analysis", "scenario", "accepted_shortfalls", "extensions"]) {
+        delete config[key];
+      }
+      const allowedOptionalSections = new Set(["od", "analysis", "scenario", "accepted_shortfalls", "extensions"]);
+      for (const key of Object.keys(optionalSections)) {
+        if (!allowedOptionalSections.has(key)) {
+          throw new Error(`Optional sections must not redefine "${key}".`);
+        }
+      }
+      Object.assign(config, optionalSections);
+      return config;
+    }
+
+    function renderReport(report) {
+      const status = document.getElementById("report-status");
+      status.className = `status ${report.status}`;
+      const findings = document.getElementById("report-findings");
+      findings.replaceChildren();
+      if (report.profile === "freeway-corridor-full-pipeline") {
+        const runSelection = [report.run_id, report.execution_id].filter(Boolean).join(" / ");
+        status.textContent = `${report.status} — ${report.target} — ${report.corridor_id || "Corridor identity not set"} — ${runSelection || "preflight"}`;
+        for (const gate of report.gates || []) {
+          if (!gate.required_for_target) continue;
+          const element = document.createElement("div");
+          element.className = gate.status === "BLOCKED" ? "finding" : "finding warning";
+          const title = document.createElement("strong");
+          title.textContent = `${gate.id} ${gate.stage}: ${gate.status}`;
+          element.append(title);
+          for (const [label, items] of [
+            ["Blocker", gate.blockers],
+            ["Missing evidence", gate.missing_evidence],
+            ["Condition", gate.conditions]
+          ]) {
+            for (const item of items || []) {
+              const message = document.createElement("div");
+              message.textContent = `${label}: ${item}`;
+              element.append(message);
+            }
+          }
+          findings.append(element);
+        }
+        const nextAction = document.createElement("p");
+        nextAction.className = "subtle";
+        nextAction.textContent = report.next_action || "";
+        findings.append(nextAction);
+        return;
+      }
+      status.textContent = `${report.status} — ${report.corridor_id || "Corridor identity not set"}`;
+      for (const [kind, items] of [["Blocker", report.blockers || []], ["Warning", report.warnings || []]]) {
+        for (const finding of items) {
+          const element = document.createElement("div");
+          element.className = kind === "Warning" ? "finding warning" : "finding";
+          const title = document.createElement("strong");
+          title.textContent = `${kind}: ${finding.field}`;
+          const message = document.createElement("span");
+          message.textContent = finding.message;
+          element.append(title, message);
+          findings.append(element);
+        }
+      }
+    }
+
+    async function requestJson(url, options) {
+      const response = await fetch(url, options);
+      const payload = await response.json();
+      if (!response.ok) {
+        const detail = payload.detail;
+        const message = typeof detail === "string"
+          ? detail
+          : detail ? JSON.stringify(detail) : `Request failed (${response.status})`;
+        throw new Error(message);
+      }
+      return payload;
+    }
+
+    function showError(error) {
+      const status = document.getElementById("report-status");
+      status.className = "error";
+      status.textContent = error.message;
+    }
+
+    async function refreshConfigList() {
+      const payload = await requestJson("/api/configs");
+      knownConfigFilenames = new Set(payload.configurations);
+      const select = document.getElementById("config-list");
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = payload.configurations.length ? "Load existing config…" : "No existing YAML configs";
+      select.append(placeholder);
+      for (const filename of payload.configurations) {
+        const option = document.createElement("option");
+        option.value = filename;
+        option.textContent = filename;
+        select.append(option);
+      }
+    }
+
+    document.getElementById("load-button").addEventListener("click", async () => {
+      const filename = document.getElementById("config-list").value;
+      if (!filename) return;
+      try {
+        const payload = await requestJson(`/api/configs/${encodeURIComponent(filename)}`);
+        sourceConfig = payload.config;
+        renderEditor(sourceConfig);
+        const isLegacy = !Object.prototype.hasOwnProperty.call(sourceConfig, "schema_version");
+        document.getElementById("template-note").textContent = isLegacy
+          ? `Loaded ${filename}, an unversioned legacy file. The source remains unchanged; a saved draft will use schema_version: 1.`
+          : `Loaded ${filename}. The source remains unchanged.`;
+        document.getElementById("save-result").textContent = "";
+        document.getElementById("report-status").className = "subtle";
+        document.getElementById("report-status").textContent = "Configuration loaded. Check readiness to see blockers and warnings.";
+        suggestVersionFilename(filename);
+        previewMap();
+      } catch (error) { showError(error); }
+    });
+
+    document.getElementById("check-button").addEventListener("click", async () => {
+      try {
+        const config = buildConfig();
+        const profile = document.getElementById("readiness-profile").value;
+        const request = { config, profile };
+        if (profile === "full_pipeline") {
+          request.target = document.getElementById("pipeline-target").value;
+          request.run_id = document.getElementById("run-id").value.trim() || null;
+          request.execution_id = document.getElementById("execution-id").value.trim() || null;
+        }
+        const payload = await requestJson("/api/readiness", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(request)
+        });
+        renderReport(payload.report);
+        document.getElementById("yaml-preview").textContent = payload.yaml_preview || "YAML preview is available only for the Project Setup profile.";
+      } catch (error) { showError(error); }
+    });
+
+    document.getElementById("readiness-profile").addEventListener("change", event => {
+      document.getElementById("full-pipeline-options").hidden = event.target.value !== "full_pipeline";
+    });
+
+    document.getElementById("save-button").addEventListener("click", async () => {
+      try {
+        const config = buildConfig();
+        const filename = document.getElementById("save-filename").value.trim();
+        const payload = await requestJson("/api/configs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename, config })
+        });
+        renderReport(payload.report);
+        document.getElementById("yaml-preview").textContent = payload.yaml_preview;
+        document.getElementById("save-result").textContent = `Saved new version: ${payload.path}`;
+        await refreshConfigList();
+        suggestVersionFilename(filename);
+      } catch (error) { showError(error); }
+    });
+
+    let lineageRuns = [];
+    let selectedLineage = null;
+    let lineageArtifacts = [];
+
+    function setLineageStatus(message, status = "") {
+      const element = document.getElementById("lineage-status");
+      element.className = `lineage-status ${status}`.trim();
+      element.textContent = message;
+    }
+
+    function addCell(row, value) {
+      const cell = document.createElement("td");
+      cell.textContent = value == null || value === "" ? "—" : String(value);
+      row.append(cell);
+      return cell;
+    }
+
+    function formatList(value) {
+      if (!Array.isArray(value) || value.length === 0) return "—";
+      return value.map(item => typeof item === "string" ? item : JSON.stringify(item)).join("\n");
+    }
+
+    function renderLineage(payload) {
+      const identity = payload.identity || {};
+      const status = payload.lineage_status || "UNKNOWN";
+      const identityStatus = payload.identity_verification_status || "UNAVAILABLE";
+      setLineageStatus(
+        status === "VERIFIED"
+          ? "Execution identity is consistent and all registered artifact checksums were verified."
+          : identityStatus === "UNAVAILABLE"
+            ? "The selected run manifest matches this execution, but one or more indexed stage identities could not be cross-checked. Artifact integrity is reported separately."
+            : status === "PARTIALLY_VERIFIED"
+            ? "Execution identity is consistent. Recorded artifact checksums were verified; artifacts without a recorded checksum remain unverified."
+            : "Legacy evidence does not provide complete schema-v2 execution identity; some artifact checksums may be unavailable.",
+        status
+      );
+
+      const identityContainer = document.getElementById("lineage-identity");
+      identityContainer.replaceChildren();
+      for (const [label, value] of [
+        ["Corridor", identity.corridor_id],
+        ["Workflow", identity.workflow_id],
+        ["Run ID", identity.run_id],
+        ["Execution ID", identity.execution_id],
+        ["Contract version", identity.schema_version],
+        ["Physical run root", identity.run_root]
+      ]) {
+        const item = document.createElement("div");
+        item.className = "identity-item";
+        const title = document.createElement("strong");
+        title.textContent = label;
+        const content = document.createElement("span");
+        content.textContent = value == null ? "Not recorded in this manifest" : String(value);
+        item.append(title, content);
+        identityContainer.append(item);
+      }
+
+      const stages = document.getElementById("lineage-stages");
+      stages.replaceChildren();
+      for (const agent of payload.agents || []) {
+        const row = document.createElement("tr");
+        addCell(row, agent.stage ? `${agent.stage} — ${agent.agent || "Agent"}` : agent.agent);
+        addCell(row, agent.status);
+        addCell(row, agent.started_at);
+        addCell(row, agent.completed_at);
+        addCell(row, [
+          ...(Array.isArray(agent.warnings) ? agent.warnings.map(value => `Warning: ${value}`) : []),
+          ...(Array.isArray(agent.errors) ? agent.errors.map(value => `Error: ${value}`) : [])
+        ].join("\n"));
+        stages.append(row);
+      }
+      if (!stages.children.length) {
+        const row = document.createElement("tr");
+        addCell(row, "No stage manifests are indexed for this execution.");
+        row.firstElementChild.colSpan = 5;
+        stages.append(row);
+      }
+
+      lineageArtifacts = payload.artifacts || [];
+      const artifactsById = new Map(
+        lineageArtifacts.filter(item => item.artifact_id).map(item => [item.artifact_id, item.name])
+      );
+      const artifactRows = document.getElementById("lineage-artifacts");
+      artifactRows.replaceChildren();
+      for (const artifact of lineageArtifacts) {
+        const row = document.createElement("tr");
+        addCell(row, artifact.name);
+        addCell(row, artifact.producer);
+        const identityCell = addCell(row, "");
+        const id = document.createElement("code");
+        id.textContent = artifact.artifact_id || "ID not recorded";
+        const digest = document.createElement("code");
+        digest.textContent = artifact.sha256 || "SHA-256 not recorded";
+        identityCell.append(id, document.createElement("br"), digest);
+        const inputNames = (artifact.inputs || []).map(input => {
+          const resolvedName = input.name || artifactsById.get(input.artifact_id);
+          return resolvedName
+            ? `${resolvedName} (${input.artifact_id})`
+            : `Unresolved input (${input.artifact_id || "ID unavailable"})`;
+        });
+        addCell(row, inputNames.length ? inputNames.join("\n") : "No registered artifact inputs");
+        addCell(row, artifact.checksum_status);
+        addCell(row, artifact.path);
+        artifactRows.append(row);
+      }
+      if (!artifactRows.children.length) {
+        const row = document.createElement("tr");
+        addCell(row, "No artifacts are registered for this execution.");
+        row.firstElementChild.colSpan = 6;
+        artifactRows.append(row);
+      }
+
+      const acceptanceContainer = document.getElementById("lineage-acceptances");
+      acceptanceContainer.replaceChildren();
+      const acceptances = payload.acceptances || [];
+      let decisionCount = 0;
+      for (const acceptance of acceptances) {
+        for (const decision of acceptance.decisions || []) {
+          decisionCount += 1;
+          const card = document.createElement("div");
+          card.className = "acceptance";
+          const subject = decision.subject || {};
+          const subjectName = artifactsById.get(subject.artifact_id);
+          const heading = document.createElement("strong");
+          heading.textContent = `${decision.gate_id || "Acceptance"} — ${decision.status || "Decision recorded"}`;
+          const detail = document.createElement("p");
+          detail.textContent = `Scope: ${decision.scope || "not recorded"}; subject: ${subjectName || "unresolved artifact"}; artifact ID: ${subject.artifact_id || "not recorded"}`;
+          const digest = document.createElement("p");
+          digest.textContent = `Subject SHA-256: ${subject.sha256 || "not recorded"}; accepted by: ${decision.accepted_by || "not recorded"}; at: ${decision.accepted_at || "not recorded"}`;
+          const notes = document.createElement("p");
+          notes.textContent = `Review notes: ${decision.review_notes || "none recorded"}`;
+          card.append(heading, detail, digest, notes);
+          acceptanceContainer.append(card);
+        }
+        if (acceptance.legacy_payload) {
+          const legacy = document.createElement("pre");
+          legacy.textContent = JSON.stringify(acceptance.legacy_payload, null, 2);
+          acceptanceContainer.append(legacy);
+        }
+      }
+      if (decisionCount === 0 && !acceptanceContainer.children.length) {
+        acceptanceContainer.textContent = "No acceptance decisions are registered for this execution.";
+      }
+
+      const artifactSelect = document.getElementById("lineage-artifact-select");
+      artifactSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Select a registered JSON artifact";
+      artifactSelect.append(placeholder);
+      for (const artifact of lineageArtifacts.filter(item => item.media_type === "application/json")) {
+        const option = document.createElement("option");
+        option.value = artifact.name;
+        option.textContent = artifact.name;
+        artifactSelect.append(option);
+      }
+      document.getElementById("lineage-artifact-preview").textContent =
+        "Select a registered JSON artifact to inspect its verified contents.";
+    }
+
+    async function refreshLineageRuns() {
+      setLineageStatus("Loading indexed runs…");
+      try {
+        const payload = await requestJson("/api/registry/runs?limit=500");
+        const byExecution = new Map();
+        for (const run of payload) {
+          const key = JSON.stringify([run.run_id, run.execution_id, run.corridor_id]);
+          if (!byExecution.has(key)) byExecution.set(key, run);
+        }
+        lineageRuns = Array.from(byExecution.values());
+        const select = document.getElementById("lineage-run-select");
+        select.replaceChildren();
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = lineageRuns.length
+          ? "Select a corridor run and execution…"
+          : "No indexed runs found";
+        select.append(placeholder);
+        lineageRuns.forEach((run, index) => {
+          const option = document.createElement("option");
+          option.value = String(index);
+          option.textContent = [
+            run.corridor_id || "Unknown corridor",
+            run.run_id,
+            run.execution_id || "legacy execution"
+          ].join(" · ");
+          select.append(option);
+        });
+        setLineageStatus(
+          lineageRuns.length
+            ? `Loaded ${lineageRuns.length} distinct run execution(s). Select one to inspect lineage.`
+            : "The registry is available but contains no indexed runs."
+        );
+      } catch (error) {
+        lineageRuns = [];
+        setLineageStatus(`Could not load run history: ${error.message}`);
+      }
+    }
+
+    async function openSelectedLineage() {
+      const selectedIndex = document.getElementById("lineage-run-select").value;
+      if (!selectedIndex) {
+        setLineageStatus("Select a run and execution first.");
+        return;
+      }
+      selectedLineage = lineageRuns[Number(selectedIndex)];
+      if (!selectedLineage) {
+        setLineageStatus("The selected run is no longer in the loaded run list.");
+        return;
+      }
+      setLineageStatus("Verifying artifacts and loading execution lineage…");
+      try {
+        const query = new URLSearchParams();
+        if (selectedLineage.execution_id) query.set("execution_id", selectedLineage.execution_id);
+        const url = `/api/registry/runs/${encodeURIComponent(selectedLineage.run_id)}/lineage?${query}`;
+        renderLineage(await requestJson(url));
+      } catch (error) {
+        setLineageStatus(`Could not load lineage: ${error.message}`);
+      }
+    }
+
+    async function openSelectedArtifact() {
+      const artifactName = document.getElementById("lineage-artifact-select").value;
+      const preview = document.getElementById("lineage-artifact-preview");
+      if (!selectedLineage || !artifactName) {
+        preview.textContent = "Select a run execution and a registered JSON artifact.";
+        return;
+      }
+      try {
+        const query = new URLSearchParams();
+        if (selectedLineage.execution_id) query.set("execution_id", selectedLineage.execution_id);
+        const url = `/api/registry/runs/${encodeURIComponent(selectedLineage.run_id)}/artifacts/${encodeURIComponent(artifactName)}?${query}`;
+        const payload = await requestJson(url);
+        preview.textContent = JSON.stringify(payload, null, 2);
+      } catch (error) {
+        preview.textContent = `Could not load artifact: ${error.message}`;
+      }
+    }
+
+    let workflowJobs = [];
+    let selectedWorkflowJob = null;
+    let workflowLineage = null;
+    let workflowLineageKey = "";
+    let workflowConfigsLoaded = false;
+    let workflowPollTimer = null;
+
+    function setWorkflowStatus(message, elementId = "workflow-job-status") {
+      document.getElementById(elementId).textContent = message;
+    }
+
+    function updateSumoGuiSetting() {
+      document.getElementById("auto-open-sumo-gui").disabled =
+        document.getElementById("workflow-stage-select").value !== "G9";
+    }
+
+    function renderWorkflowJob(job) {
+      selectedWorkflowJob = job;
+      setWorkflowStatus(
+        `${job.status} — ${job.operation || "Workflow"} — ${job.run_id} / ${job.execution_id}` +
+          (job.return_code == null ? "" : ` — process exit ${job.return_code}`) +
+          (job.message ? ` — ${job.message}` : "") +
+          (job.sumo_gui_message ? ` — ${job.sumo_gui_message}` : "")
+      );
+      renderLog("workflow-log", job.log_tail || "No process output has been recorded yet.");
+      if (job.status === "RUNNING") {
+        clearTimeout(workflowPollTimer);
+        workflowPollTimer = setTimeout(() => pollWorkflowJob(job.execution_id), 1500);
+        renderWorkflowProgressRunning(job);
+      } else {
+        loadWorkflowAcceptanceArtifacts(job);
+        loadWorkflowProgress(job);
+      }
+    }
+
+    function setArtifactChoice(selectId, artifactName, idField, hashField, allowNone) {
+      const select = document.getElementById(selectId);
+      const previousValue = select.value;
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = allowNone
+        ? "Do not accept this result"
+        : "Required artifact is not registered";
+      select.append(placeholder);
+
+      const artifact = (workflowLineage && workflowLineage.artifacts || []).find(
+        item =>
+          workflowLineage.identity_verification_status === "VERIFIED" &&
+          item.name === artifactName &&
+          item.artifact_id &&
+          item.sha256
+      );
+      if (artifact) {
+        const option = document.createElement("option");
+        option.value = artifact.name;
+        option.textContent = `${artifact.name} · ${artifact.artifact_id}`;
+        select.append(option);
+        select.value = allowNone ? (previousValue === artifact.name ? previousValue : "") : artifact.name;
+      } else if (previousValue && previousValue === artifactName) {
+        select.value = "";
+      }
+
+      const selectedArtifact = artifact && select.value === artifact.name ? artifact : null;
+      document.getElementById(idField).value = selectedArtifact ? selectedArtifact.artifact_id : "";
+      document.getElementById(hashField).value = selectedArtifact ? selectedArtifact.sha256 : "";
+    }
+
+    function updateAcceptanceArtifactChoices() {
+      const gate = document.getElementById("acceptance-gate").value;
+      const isG10 = gate === "G10";
+      updateApprovalBacklogWarning();
+      document.getElementById("single-acceptance-fields").hidden = isG10;
+      document.getElementById("g10-acceptance-fields").hidden = !isG10;
+      const artifactForGate = {
+        G4: "ramp_mapping_report",
+        G5: "od_summary",
+        G6: "route_summary",
+        G8: "validation_report"
+      };
+      if (isG10) {
+        setArtifactChoice(
+          "accepted-traffic-select",
+          "traffic_analysis_summary",
+          "accepted-traffic-id",
+          "accepted-traffic-sha256",
+          true
+        );
+        setArtifactChoice(
+          "accepted-scenario-select",
+          "scenario_comparison",
+          "accepted-scenario-id",
+          "accepted-scenario-sha256",
+          true
+        );
+      } else {
+        setArtifactChoice(
+          "accepted-artifact-select",
+          artifactForGate[gate],
+          "accepted-artifact-id",
+          "accepted-sha256",
+          false
+        );
+      }
+    }
+
+    async function loadWorkflowAcceptanceArtifacts(job) {
+      const key = `${job.execution_id}:${job.completed_at || job.operation || ""}`;
+      if (key === workflowLineageKey || job.status === "STATUS_UNKNOWN") return;
+      workflowLineageKey = key;
+      workflowLineage = null;
+      updateAcceptanceArtifactChoices();
+      const status = document.getElementById("approval-lineage-status");
+      status.textContent = "Loading the selected execution's exact gate artifacts…";
+      try {
+        const query = new URLSearchParams({ execution_id: job.execution_id });
+        const url = `/api/registry/runs/${encodeURIComponent(job.run_id)}/lineage?${query}`;
+        workflowLineage = await requestJson(url);
+        if (
+          selectedWorkflowJob &&
+          selectedWorkflowJob.execution_id === job.execution_id
+        ) {
+          status.textContent =
+            workflowLineage.identity_verification_status === "VERIFIED"
+              ? "Artifact choices are bound to this execution's registered IDs and SHA-256 values."
+              : "Approval is unavailable because the selected execution identity could not be verified.";
+          updateAcceptanceArtifactChoices();
+        }
+      } catch (error) {
+        workflowLineageKey = "";
+        status.textContent = `Could not load acceptance artifacts: ${error.message}`;
+      }
+    }
+
+    async function pollWorkflowJob(executionId) {
+      if (document.hidden) {
+        pausedPolls.workflow = executionId;
+        return;
+      }
+      try {
+        const job = await requestJson(`/api/workflows/jobs/${encodeURIComponent(executionId)}`);
+        const selected = document.getElementById("workflow-job-select").value;
+        if (selected === executionId) renderWorkflowJob(job);
+        if (job.status === "RUNNING" && selected === executionId) {
+          workflowPollTimer = setTimeout(() => pollWorkflowJob(executionId), 1500);
+        }
+      } catch (error) {
+        setWorkflowStatus(`Could not refresh workflow status: ${error.message}`);
+      }
+    }
+
+    async function refreshWorkflowConfigs() {
+      const select = document.getElementById("workflow-config-select");
+      try {
+        const payload = await requestJson("/api/configs");
+        select.replaceChildren();
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = payload.configurations.length
+          ? "Select a corridor configuration…"
+          : "No configurations found";
+        select.append(placeholder);
+        for (const filename of payload.configurations) {
+          const option = document.createElement("option");
+          option.value = filename;
+          option.textContent = filename;
+          select.append(option);
+        }
+        workflowConfigsLoaded = true;
+      } catch (error) {
+        select.replaceChildren();
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = `Could not load configurations: ${error.message}`;
+        select.append(option);
+        setWorkflowStatus(error.message, "workflow-start-status");
+      }
+    }
+
+    function renderWorkflowJobs(jobs) {
+      workflowJobs = jobs;
+      const select = document.getElementById("workflow-job-select");
+      const selectedExecution = selectedWorkflowJob && selectedWorkflowJob.execution_id;
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = jobs.length
+        ? "Select a workflow execution…"
+        : "No dashboard workflow executions yet";
+      select.append(placeholder);
+      for (const job of jobs) {
+        const option = document.createElement("option");
+        option.value = job.execution_id;
+        option.textContent = [
+          job.corridor_id || "Unknown corridor",
+          job.run_id,
+          job.execution_id,
+          job.status
+        ].join(" · ");
+        select.append(option);
+      }
+      if (selectedExecution && jobs.some(job => job.execution_id === selectedExecution)) {
+        select.value = selectedExecution;
+      } else if (jobs.length) {
+        select.value = jobs[0].execution_id;
+      }
+      const selected = jobs.find(job => job.execution_id === select.value);
+      if (selected) renderWorkflowJob(selected);
+    }
+
+    async function refreshWorkflowJobs() {
+      try {
+        const jobs = await requestJson("/api/workflows/jobs");
+        renderWorkflowJobs(jobs);
+        if (!jobs.length) {
+          setWorkflowStatus("No dashboard workflow executions have been started.");
+        }
+      } catch (error) {
+        setWorkflowStatus(`Could not load workflow executions: ${error.message}`);
+      }
+    }
+
+    async function startWorkflow() {
+      const filename = document.getElementById("workflow-config-select").value;
+      const runId = document.getElementById("workflow-run-id").value.trim();
+      if (!filename || !runId) {
+        setWorkflowStatus("Select a configuration and enter a logical run ID.", "workflow-start-status");
+        return;
+      }
+      setWorkflowStatus("Checking readiness and starting G1–G6…", "workflow-start-status");
+      try {
+        const job = await requestJson("/api/workflows", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename, run_id: runId })
+        });
+        setWorkflowStatus(
+          `Started ${job.run_id} / ${job.execution_id} using configuration snapshot ${job.config_sha256}.`,
+          "workflow-start-status"
+        );
+        selectedWorkflowJob = job;
+        await refreshWorkflowJobs();
+      } catch (error) {
+        setWorkflowStatus(error.message, "workflow-start-status");
+      }
+    }
+
+    function renderWorkflowReadiness(report) {
+      const container = document.getElementById("workflow-readiness");
+      container.replaceChildren();
+      const summary = document.createElement("p");
+      summary.className = "status";
+      summary.textContent = `${report.status || "UNKNOWN"} — ${report.next_action || ""}`;
+      container.append(summary);
+      for (const gate of report.gates || []) {
+        const item = document.createElement("div");
+        item.className = gate.blockers && gate.blockers.length ? "finding" : "finding warning";
+        const title = document.createElement("strong");
+        title.textContent = `${gate.id} ${gate.stage}: ${gate.status}`;
+        item.append(title);
+        for (const [label, values] of [
+          ["Blocker", gate.blockers],
+          ["Missing evidence", gate.missing_evidence],
+          ["Condition", gate.conditions]
+        ]) {
+          for (const value of values || []) {
+            const detail = document.createElement("div");
+            detail.textContent = `${label}: ${value}`;
+            item.append(detail);
+          }
+        }
+        container.append(item);
+      }
+    }
+
+    async function checkWorkflowReadiness() {
+      if (!selectedWorkflowJob) {
+        setWorkflowStatus("Select an execution before checking readiness.");
+        return;
+      }
+      setWorkflowStatus("Evaluating readiness from the execution's saved configuration…");
+      try {
+        const job = selectedWorkflowJob;
+        const url = `/api/workflows/${encodeURIComponent(job.run_id)}/${encodeURIComponent(job.execution_id)}/readiness`;
+        const payload = await requestJson(url);
+        renderWorkflowReadiness(payload.report);
+        renderWorkflowProgress(payload.report, job);
+        setWorkflowStatus(
+          `Readiness: ${payload.report.status} — ${job.run_id} / ${job.execution_id}`
+        );
+      } catch (error) {
+        setWorkflowStatus(`Readiness check failed: ${error.message}`);
+      }
+    }
+
+    async function runSelectedWorkflowStage() {
+      if (!selectedWorkflowJob) {
+        setWorkflowStatus("Select an execution before running a stage.");
+        return;
+      }
+      const job = selectedWorkflowJob;
+      const stage = document.getElementById("workflow-stage-select").value;
+      try {
+        const response = await requestJson(
+          `/api/workflows/${encodeURIComponent(job.run_id)}/${encodeURIComponent(job.execution_id)}/stages`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              stage,
+              auto_open_sumo_gui:
+                stage === "G9" &&
+                document.getElementById("auto-open-sumo-gui").checked
+            })
+          }
+        );
+        renderWorkflowJob(response);
+        await refreshWorkflowJobs();
+      } catch (error) {
+        setWorkflowStatus(`Stage was not started: ${error.message}`);
+      }
+    }
+
+    async function recordWorkflowAcceptance() {
+      if (!selectedWorkflowJob) {
+        setWorkflowStatus("Select an execution before recording an acceptance.");
+        return;
+      }
+      if (
+        !workflowLineage ||
+        workflowLineage.identity_verification_status !== "VERIFIED"
+      ) {
+        setWorkflowStatus(
+          "Acceptance is unavailable because the selected execution identity could not be verified.",
+          "approval-lineage-status"
+        );
+        return;
+      }
+      const reviewer = document.getElementById("accepted-by").value.trim();
+      if (!isRealReviewerName(reviewer)) {
+        setWorkflowStatus(
+          "Enter your name as reviewer before recording an approval.",
+          "approval-lineage-status"
+        );
+        document.getElementById("accepted-by").focus();
+        return;
+      }
+      const gateId = document.getElementById("acceptance-gate").value;
+      const request = {
+        gate_id: gateId,
+        accepted_by: document.getElementById("accepted-by").value.trim(),
+        acceptance_notes: document.getElementById("acceptance-notes").value.trim()
+      };
+      if (gateId === "G10") {
+        request.accepted_traffic_artifact_id =
+          document.getElementById("accepted-traffic-id").value.trim() || null;
+        request.accepted_traffic_sha256 =
+          document.getElementById("accepted-traffic-sha256").value.trim() || null;
+        request.accepted_scenario_artifact_id =
+          document.getElementById("accepted-scenario-id").value.trim() || null;
+        request.accepted_scenario_sha256 =
+          document.getElementById("accepted-scenario-sha256").value.trim() || null;
+      } else {
+        request.accepted_artifact_id =
+          document.getElementById("accepted-artifact-id").value.trim() || null;
+        request.accepted_sha256 =
+          document.getElementById("accepted-sha256").value.trim() || null;
+      }
+      const job = selectedWorkflowJob;
+      try {
+        const response = await requestJson(
+          `/api/workflows/${encodeURIComponent(job.run_id)}/${encodeURIComponent(job.execution_id)}/acceptances`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(request)
+          }
+        );
+        renderWorkflowJob(response);
+        await refreshWorkflowJobs();
+      } catch (error) {
+        setWorkflowStatus(`Acceptance was not recorded: ${error.message}`);
+      }
+    }
+
+    let g0Jobs = [];
+    let selectedG0Job = null;
+    let g0PollTimer = null;
+    let g0ReviewedOutputSha256 = {};
+    let g0ReviewedOutputForExecution = "";
+
+    function setG0Status(message, elementId = "g0-job-status") {
+      document.getElementById(elementId).textContent = message;
+    }
+
+    function updateG0AcceptanceButton() {
+      const selected = selectedG0Job;
+      const alreadyAccepted = selected && g0Jobs.some(
+        job =>
+          job.operation === "G0_ACCEPTANCE" &&
+          job.source_execution_id === selected.execution_id
+      );
+      const canAccept =
+        selected &&
+        selected.operation === "G0_PREPARATION" &&
+        selected.status === "STAGE_FINISHED" &&
+        selected.return_code === 0 &&
+        !alreadyAccepted &&
+        document.getElementById("g0-review-confirmed").checked &&
+        isRealReviewerName(document.getElementById("g0-reviewer").value.trim()) &&
+        document.getElementById("g0-review-notes").value.trim() &&
+        Object.keys(g0ReviewedOutputSha256).length > 0;
+      document.getElementById("accept-g0").disabled = !canAccept;
+    }
+
+    async function loadG0Candidates(job) {
+      const container = document.getElementById("g0-candidates");
+      container.replaceChildren();
+      const requestId = job.execution_id;
+      g0ReviewedOutputSha256 = {};
+      g0ReviewedOutputForExecution = "";
+      updateG0AcceptanceButton();
+      try {
+        const payload = await requestJson(
+          `/api/g0/preparations/jobs/${encodeURIComponent(requestId)}/candidates`
+        );
+        if (
+          !selectedG0Job ||
+          (selectedG0Job.execution_id !== requestId &&
+            selectedG0Job.source_execution_id !== requestId)
+        ) return;
+        g0ReviewedOutputSha256 = Object.fromEntries(
+          (payload.candidates || []).map(candidate => [
+            candidate.key,
+            candidate.current_sha256
+          ])
+        );
+        g0ReviewedOutputForExecution = requestId;
+        const manifest = document.createElement("p");
+        manifest.className = "subtle";
+        manifest.textContent = `Manifest: ${payload.manifest_path}`;
+        container.append(manifest);
+        for (const note of payload.review_required || []) {
+          const item = document.createElement("p");
+          item.className = "subtle";
+          item.textContent = `Review: ${note}`;
+          container.append(item);
+        }
+        for (const candidate of payload.candidates || []) {
+          const card = document.createElement("div");
+          card.className = "finding warning";
+          const title = document.createElement("strong");
+          title.textContent = candidate.key;
+          const path = document.createElement("div");
+          path.textContent = `Project file: ${candidate.path}`;
+          const digest = document.createElement("div");
+          digest.textContent =
+            `Current SHA-256: ${candidate.current_sha256}` +
+            (candidate.manifest_sha256 !== candidate.current_sha256
+              ? " (changed since generation)"
+              : "");
+          card.append(title, path, digest);
+          container.append(card);
+        }
+        updateG0AcceptanceButton();
+      } catch (error) {
+        g0ReviewedOutputSha256 = {};
+        g0ReviewedOutputForExecution = "";
+        const message = document.createElement("p");
+        message.className = "finding";
+        message.textContent = `Could not load G0 candidates: ${error.message}`;
+        container.append(message);
+        updateG0AcceptanceButton();
+      }
+    }
+
+    function renderG0Job(job) {
+      selectedG0Job = job;
+      const candidateExecutionId =
+        job.operation === "G0_PREPARATION"
+          ? job.execution_id
+          : job.source_execution_id;
+      if (g0ReviewedOutputForExecution !== candidateExecutionId) {
+        g0ReviewedOutputSha256 = {};
+        g0ReviewedOutputForExecution = "";
+      }
+      setG0Status(
+        `${job.status} — ${job.operation || "G0"} — ${job.run_id} / ${job.execution_id}` +
+          (job.return_code == null ? "" : ` — process exit ${job.return_code}`) +
+          (job.message ? ` — ${job.message}` : ""),
+        "g0-job-status"
+      );
+      renderLog("g0-log", job.log_tail || "No process output has been recorded yet.");
+      if (job.status === "RUNNING") {
+        clearTimeout(g0PollTimer);
+        g0PollTimer = setTimeout(() => pollG0Job(job.execution_id), 1500);
+      } else if (job.operation === "G0_ACCEPTANCE" && job.status === "STAGE_FINISHED") {
+        setG0Status(
+          `G0 accepted. Load ${job.accepted_config_filename} in Run workflow to start G1–G6.`,
+          "g0-job-status"
+        );
+        refreshConfigList().catch(showError);
+        workflowConfigsLoaded = false;
+        refreshWorkflowConfigs();
+      } else {
+        const candidateExecutionId =
+          job.operation === "G0_PREPARATION"
+            ? job.execution_id
+            : job.source_execution_id;
+        const candidateJob = g0Jobs.find(item => item.execution_id === candidateExecutionId);
+        if (candidateJob && candidateJob.status === "STAGE_FINISHED" && candidateJob.return_code === 0) {
+          loadG0Candidates(candidateJob);
+        } else {
+          document.getElementById("g0-candidates").replaceChildren();
+        }
+      }
+      updateG0AcceptanceButton();
+    }
+
+    function renderG0Jobs(jobs) {
+      g0Jobs = jobs;
+      const select = document.getElementById("g0-job-select");
+      const selectedExecution = selectedG0Job && selectedG0Job.execution_id;
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = jobs.length ? "Select a G0 job…" : "No G0 jobs yet";
+      select.append(placeholder);
+      for (const job of jobs) {
+        const option = document.createElement("option");
+        option.value = job.execution_id;
+        option.textContent = [
+          job.operation || "G0",
+          job.run_id,
+          job.execution_id,
+          job.status
+        ].join(" · ");
+        select.append(option);
+      }
+      if (selectedExecution && jobs.some(job => job.execution_id === selectedExecution)) {
+        select.value = selectedExecution;
+      } else if (jobs.length) {
+        select.value = jobs[0].execution_id;
+      }
+      const selected = jobs.find(job => job.execution_id === select.value);
+      if (selected) renderG0Job(selected);
+      else updateG0AcceptanceButton();
+    }
+
+    async function refreshG0Configs() {
+      const select = document.getElementById("g0-config-select");
+      try {
+        const payload = await requestJson("/api/configs");
+        select.replaceChildren();
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = payload.configurations.length
+          ? "Select a raw-source configuration…"
+          : "No configurations found";
+        select.append(placeholder);
+        for (const filename of payload.configurations) {
+          const option = document.createElement("option");
+          option.value = filename;
+          option.textContent = filename;
+          select.append(option);
+        }
+      } catch (error) {
+        select.replaceChildren();
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = `Could not load configurations: ${error.message}`;
+        select.append(option);
+      }
+    }
+
+    async function refreshG0Jobs() {
+      try {
+        const jobs = await requestJson("/api/g0/preparations/jobs");
+        renderG0Jobs(jobs);
+        if (!jobs.length) setG0Status("No G0 preparation jobs have been started.");
+      } catch (error) {
+        setG0Status(`Could not load G0 jobs: ${error.message}`);
+      }
+    }
+
+    async function pollG0Job(executionId) {
+      if (document.hidden) {
+        pausedPolls.g0 = executionId;
+        return;
+      }
+      try {
+        const job = await requestJson(
+          `/api/g0/preparations/jobs/${encodeURIComponent(executionId)}`
+        );
+        const selected = document.getElementById("g0-job-select").value;
+        if (selected === executionId) renderG0Job(job);
+        if (job.status === "RUNNING" && selected === executionId) {
+          g0PollTimer = setTimeout(() => pollG0Job(executionId), 1500);
+        }
+      } catch (error) {
+        setG0Status(`Could not refresh G0 status: ${error.message}`);
+      }
+    }
+
+    async function startG0Preparation() {
+      const filename = document.getElementById("g0-config-select").value;
+      const runId = document.getElementById("g0-run-id").value.trim();
+      if (!filename || !runId) {
+        setG0Status("Select a raw-source configuration and enter a new G0 run ID.", "g0-start-status");
+        return;
+      }
+      setG0Status("Starting G0 input preparation…", "g0-start-status");
+      try {
+        const job = await requestJson("/api/g0/preparations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename, run_id: runId })
+        });
+        selectedG0Job = job;
+        setG0Status(
+          `Started G0 preparation ${job.run_id} / ${job.execution_id}.`,
+          "g0-start-status"
+        );
+        await refreshG0Jobs();
+      } catch (error) {
+        setG0Status(error.message, "g0-start-status");
+      }
+    }
+
+    async function refreshSelectedG0Candidates() {
+      if (!selectedG0Job) {
+        setG0Status("Select a completed G0 preparation before refreshing candidates.");
+        return;
+      }
+      const executionId =
+        selectedG0Job.operation === "G0_PREPARATION"
+          ? selectedG0Job.execution_id
+          : selectedG0Job.source_execution_id;
+      const sourceJob = g0Jobs.find(job => job.execution_id === executionId);
+      if (!sourceJob) {
+        setG0Status("The source G0 preparation job is unavailable.");
+        return;
+      }
+      await loadG0Candidates(sourceJob);
+    }
+
+    async function acceptG0Preparation() {
+      if (!selectedG0Job || selectedG0Job.operation !== "G0_PREPARATION") return;
+      const request = {
+        reviewer: document.getElementById("g0-reviewer").value.trim(),
+        review_notes: document.getElementById("g0-review-notes").value.trim(),
+        reviewed_output_sha256: g0ReviewedOutputSha256,
+        review_confirmed: document.getElementById("g0-review-confirmed").checked
+      };
+      setG0Status("Recording G0 review and network acceptance…", "g0-start-status");
+      try {
+        const job = await requestJson(
+          `/api/g0/preparations/jobs/${encodeURIComponent(selectedG0Job.execution_id)}/acceptance`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(request)
+          }
+        );
+        selectedG0Job = job;
+        await refreshG0Jobs();
+      } catch (error) {
+        setG0Status(`G0 acceptance was not recorded: ${error.message}`, "g0-start-status");
+      }
+    }
+
+    function selectDashboardView(view) {
+      const views = ["setup", "g0", "workflow", "results", "lineage"];
+      for (const name of views) {
+        const selected = name === view;
+        document.getElementById(`${name}-view`).hidden = !selected;
+        document.getElementById(`tab-${name}`).setAttribute("aria-selected", String(selected));
+      }
+      if (view === "g0") {
+        refreshG0Configs();
+        refreshG0Jobs();
+      }
+      if (view === "lineage" && !lineageRuns.length) refreshLineageRuns();
+      if (view === "results" && !resultsRuns.length) refreshResultsRuns();
+      if (view === "workflow") {
+        if (!workflowConfigsLoaded) refreshWorkflowConfigs();
+        refreshWorkflowJobs();
+      }
+    }
+
+    document.getElementById("tab-setup").addEventListener("click", () => selectDashboardView("setup"));
+    document.getElementById("tab-g0").addEventListener("click", () => selectDashboardView("g0"));
+    document.getElementById("tab-lineage").addEventListener("click", () => selectDashboardView("lineage"));
+    document.getElementById("tab-workflow").addEventListener("click", () => selectDashboardView("workflow"));
+    document.getElementById("tab-results").addEventListener("click", () => selectDashboardView("results"));
+    document.getElementById("refresh-lineage-runs").addEventListener("click", refreshLineageRuns);
+    document.getElementById("load-lineage").addEventListener("click", openSelectedLineage);
+    document.getElementById("load-artifact").addEventListener("click", openSelectedArtifact);
+    document.getElementById("start-workflow").addEventListener("click", startWorkflow);
+    document.getElementById("refresh-workflow-jobs").addEventListener("click", refreshWorkflowJobs);
+    document.getElementById("workflow-job-select").addEventListener("change", event => {
+      const job = workflowJobs.find(item => item.execution_id === event.target.value);
+      if (job) renderWorkflowJob(job);
+    });
+    document.getElementById("check-workflow-readiness").addEventListener("click", checkWorkflowReadiness);
+    document.getElementById("run-workflow-stage").addEventListener("click", runSelectedWorkflowStage);
+    document.getElementById("workflow-stage-select").addEventListener("change", updateSumoGuiSetting);
+    document.getElementById("accept-workflow-gate").addEventListener("click", recordWorkflowAcceptance);
+    document.getElementById("acceptance-gate").addEventListener("change", event => {
+      updateAcceptanceArtifactChoices();
+    });
+    document.getElementById("accepted-artifact-select").addEventListener("change", updateAcceptanceArtifactChoices);
+    document.getElementById("accepted-traffic-select").addEventListener("change", updateAcceptanceArtifactChoices);
+    document.getElementById("accepted-scenario-select").addEventListener("change", updateAcceptanceArtifactChoices);
+    document.getElementById("start-g0").addEventListener("click", startG0Preparation);
+    document.getElementById("refresh-g0-jobs").addEventListener("click", refreshG0Jobs);
+    document.getElementById("g0-job-select").addEventListener("change", event => {
+      const job = g0Jobs.find(item => item.execution_id === event.target.value);
+      if (job) renderG0Job(job);
+    });
+    document.getElementById("refresh-g0-candidates").addEventListener("click", refreshSelectedG0Candidates);
+    document.getElementById("accept-g0").addEventListener("click", acceptG0Preparation);
+    document.getElementById("g0-review-confirmed").addEventListener("change", updateG0AcceptanceButton);
+    updateSumoGuiSetting();
+    document.getElementById("g0-reviewer").addEventListener("input", updateG0AcceptanceButton);
+    document.getElementById("g0-review-notes").addEventListener("input", updateG0AcceptanceButton);
+
+    // ---------------------------------------------------------------
+    // Dashboard enhancements: results, gate progress, map preview,
+    // live path checks, log tools, reviewer memory and polling control.
+    // ---------------------------------------------------------------
+    let knownConfigFilenames = new Set();
+    const pausedPolls = { workflow: null, g0: null };
+    const REVIEWER_STORAGE_KEY = "corridorDashboard.reviewer";
+    const PLACEHOLDER_REVIEWERS = new Set(["user", "reviewer", "test", "admin", "name"]);
+
+    function isRealReviewerName(value) {
+      const name = (value || "").trim();
+      return name.length >= 2 && !PLACEHOLDER_REVIEWERS.has(name.toLowerCase());
+    }
+
+    function storageGet(key) {
+      try { return window.localStorage.getItem(key); } catch (error) { return null; }
+    }
+
+    function storageSet(key, value) {
+      try { window.localStorage.setItem(key, value); } catch (error) { /* storage unavailable */ }
+    }
+
+    function makeElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text != null) element.textContent = text;
+      return element;
+    }
+
+    function formatNumber(value, digits = 0) {
+      if (value == null || !Number.isFinite(Number(value))) return "—";
+      return Number(value).toLocaleString(undefined, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function formatPercent(share) {
+      if (share == null || !Number.isFinite(share)) return "—";
+      return `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
+    }
+
+    function formatSigned(value, digits = 0) {
+      if (value == null || !Number.isFinite(Number(value))) return "";
+      const number = Number(value);
+      const text = formatNumber(Math.abs(number), digits);
+      return number > 0 ? `+${text}` : number < 0 ? `−${text}` : "±0";
+    }
+
+    // ---------- Process logs ----------
+    const LOG_ERROR_PATTERN = /\b(error|traceback|exception|failed|fatal)\b/i;
+    const LOG_WARNING_PATTERN = /\bwarning\b/i;
+
+    function renderLog(id, text) {
+      const pre = document.getElementById(id);
+      const firstRender = pre.dataset.rendered !== "1";
+      const nearBottom = firstRender || pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
+      const raw = String(text == null ? "" : text);
+      const fragment = document.createDocumentFragment();
+      for (const line of raw.split("\n")) {
+        const className = LOG_ERROR_PATTERN.test(line)
+          ? "log-error"
+          : LOG_WARNING_PATTERN.test(line) ? "log-warning" : "";
+        const span = makeElement("span", className, line || "​");
+        span.style.display = "block";
+        fragment.append(span);
+      }
+      pre.replaceChildren(fragment);
+      pre.dataset.rendered = "1";
+      pre.dataset.raw = raw;
+      if (nearBottom) pre.scrollTop = pre.scrollHeight;
+    }
+
+    async function copyLog(button) {
+      const pre = document.getElementById(button.dataset.log);
+      const text = pre.dataset.raw || pre.textContent;
+      const original = button.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Copied";
+      } catch (error) {
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = "Selected — press Ctrl+C";
+      }
+      setTimeout(() => { button.textContent = original; }, 1800);
+    }
+
+    // ---------- Polling only while the page is visible ----------
+    function resumePausedPolls() {
+      if (document.hidden) return;
+      if (pausedPolls.workflow) {
+        const executionId = pausedPolls.workflow;
+        pausedPolls.workflow = null;
+        pollWorkflowJob(executionId);
+      }
+      if (pausedPolls.g0) {
+        const executionId = pausedPolls.g0;
+        pausedPolls.g0 = null;
+        pollG0Job(executionId);
+      }
+    }
+
+    // ---------- Live input-path checks ----------
+    let pathCheckTimer = null;
+    let pathCheckSequence = 0;
+    const PATH_BADGE_TEXT = {
+      found: "✓ found",
+      empty: "– not set",
+      missing: "✗ not found",
+      not_a_file: "✗ is a folder",
+      outside_project: "✗ outside project",
+      invalid: "✗ invalid path"
+    };
+
+    function schedulePathCheck(delay = 450) {
+      clearTimeout(pathCheckTimer);
+      pathCheckTimer = setTimeout(runPathCheck, delay);
+    }
+
+    async function runPathCheck() {
+      const inputs = Array.from(document.querySelectorAll(".path-input"));
+      if (!inputs.length) return;
+      const paths = Object.fromEntries(inputs.map(input => [input.dataset.pathKey, input.value.trim()]));
+      const sequence = ++pathCheckSequence;
+      try {
+        const payload = await requestJson("/api/paths/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paths })
+        });
+        if (sequence !== pathCheckSequence) return;
+        for (const badge of document.querySelectorAll(".path-badge")) {
+          const result = payload.results[badge.dataset.pathKey];
+          if (!result) continue;
+          badge.className = `path-badge ${result.status}`;
+          badge.textContent = PATH_BADGE_TEXT[result.status] || result.status;
+          badge.title = result.message;
+        }
+      } catch (error) {
+        for (const badge of document.querySelectorAll(".path-badge")) {
+          badge.className = "path-badge";
+          badge.textContent = "";
+        }
+      }
+    }
+
+    // ---------- Save as new version ----------
+    function suggestVersionFilename(filename) {
+      const stem = String(filename).replace(/\.ya?ml$/i, "");
+      const match = stem.match(/^(.*?)(?:[_-]v(\d+))?$/i);
+      const base = (match && match[1]) || stem;
+      let version = match && match[2] ? Number(match[2]) + 1 : 2;
+      let candidate = `${base}_v${version}.yaml`;
+      while (knownConfigFilenames.has(candidate)) {
+        version += 1;
+        candidate = `${base}_v${version}.yaml`;
+      }
+      setValue("save-filename", candidate);
+      document.getElementById("save-hint").textContent =
+        `Suggested next version of ${filename}. The original file is never changed.`;
+    }
+
+    // ---------- Corridor map preview ----------
+    const MAP_COLORS = { sequence: "#173c59", origin: "#257de0", destination: "#f47230" };
+    let leafletPromise = null;
+    let leafletMap = null;
+    let leafletLayer = null;
+    let mapSequence = 0;
+
+    function loadLeaflet() {
+      if (window.L) return Promise.resolve(window.L);
+      if (!leafletPromise) {
+        leafletPromise = new Promise((resolve, reject) => {
+          const stylesheet = document.createElement("link");
+          stylesheet.rel = "stylesheet";
+          stylesheet.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+          document.head.append(stylesheet);
+          const script = document.createElement("script");
+          script.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+          script.onload = () => (window.L ? resolve(window.L) : reject(new Error("Leaflet unavailable")));
+          script.onerror = () => reject(new Error("map library could not be downloaded"));
+          document.head.append(script);
+          setTimeout(() => reject(new Error("map library timed out")), 8000);
+        });
+        leafletPromise.catch(() => { leafletPromise = null; });
+      }
+      return leafletPromise;
+    }
+
+    function renderEdgeList(edges) {
+      const list = document.getElementById("map-edges");
+      list.replaceChildren();
+      for (const edge of edges || []) {
+        const item = makeElement("li", edge.status === "missing" ? "missing" : "");
+        item.textContent = `${edge.status === "missing" ? "✗" : "✓"} ${edge.direction} ${edge.role} edge ${edge.edge_id}` +
+          (edge.status === "missing" ? " — not in the network" : "");
+        list.append(item);
+      }
+    }
+
+    function drawSvgMap(box, features) {
+      const points = features.flatMap(feature => feature.geometry.coordinates);
+      const lons = points.map(point => point[0]);
+      const lats = points.map(point => point[1]);
+      const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+      const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+      const scaleX = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180);
+      const width = 800, height = 340, pad = 24;
+      const spanX = Math.max((maxLon - minLon) * scaleX, 1e-6);
+      const spanY = Math.max(maxLat - minLat, 1e-6);
+      const scale = Math.min((width - 2 * pad) / spanX, (height - 2 * pad) / spanY);
+      const project = ([lon, lat]) => [
+        pad + (lon - minLon) * scaleX * scale,
+        height - pad - (lat - minLat) * scale
+      ];
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Corridor sequence and boundary edges (offline sketch)");
+      svg.style.width = "100%";
+      svg.style.height = "100%";
+      for (const feature of features) {
+        const properties = feature.properties;
+        const color = properties.kind === "corridor_sequence" ? MAP_COLORS.sequence : MAP_COLORS[properties.role];
+        const line = document.createElementNS(ns, "polyline");
+        line.setAttribute("points", feature.geometry.coordinates.map(project).map(point => point.join(",")).join(" "));
+        line.setAttribute("fill", "none");
+        line.setAttribute("stroke", color);
+        line.setAttribute("stroke-width", properties.kind === "corridor_sequence" ? "3" : "6");
+        line.setAttribute("stroke-linecap", "round");
+        svg.append(line);
+        if (properties.kind === "boundary_edge") {
+          const [x, y] = project(feature.geometry.coordinates[0]);
+          const dot = document.createElementNS(ns, "circle");
+          dot.setAttribute("cx", x);
+          dot.setAttribute("cy", y);
+          dot.setAttribute("r", "6");
+          dot.setAttribute("fill", color);
+          dot.setAttribute("stroke", "#ffffff");
+          dot.setAttribute("stroke-width", "2");
+          const title = document.createElementNS(ns, "title");
+          title.textContent = `${properties.direction} ${properties.role} edge ${properties.edge_id}`;
+          dot.append(title);
+          svg.append(dot);
+        }
+      }
+      box.replaceChildren(svg);
+    }
+
+    async function previewMap() {
+      const status = document.getElementById("map-status");
+      const box = document.getElementById("map-box");
+      const legend = document.getElementById("map-legend");
+      let config;
+      try {
+        config = buildConfig();
+      } catch (error) {
+        status.textContent = `Map not drawn: ${error.message}`;
+        return;
+      }
+      const sequence = ++mapSequence;
+      status.textContent = "Reading the corridor sequence and network…";
+      try {
+        const payload = await requestJson("/api/map-preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ config })
+        });
+        if (sequence !== mapSequence) return;
+        renderEdgeList(payload.edges);
+        const features = (payload.features && payload.features.features) || [];
+        const messages = [...(payload.warnings || [])];
+        if (!features.length) {
+          box.hidden = true;
+          legend.hidden = true;
+          status.textContent = messages.join(" ") || "Nothing to draw yet.";
+          return;
+        }
+        box.hidden = false;
+        legend.hidden = false;
+        try {
+          const L = await loadLeaflet();
+          if (sequence !== mapSequence) return;
+          if (!leafletMap) {
+            box.replaceChildren();
+            leafletMap = L.map(box, { scrollWheelZoom: false });
+            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+              maxZoom: 19,
+              attribution: "© OpenStreetMap contributors"
+            }).addTo(leafletMap);
+          }
+          leafletMap.invalidateSize();
+          if (leafletLayer) leafletLayer.remove();
+          leafletLayer = L.geoJSON(payload.features, {
+            style: feature => ({
+              color: feature.properties.kind === "corridor_sequence" ? MAP_COLORS.sequence : MAP_COLORS[feature.properties.role],
+              weight: feature.properties.kind === "corridor_sequence" ? 4 : 8,
+              opacity: 0.9
+            }),
+            onEachFeature: (feature, layer) => {
+              const properties = feature.properties;
+              if (properties.kind === "boundary_edge") {
+                layer.bindTooltip(`${properties.direction} ${properties.role} edge ${properties.edge_id}`);
+              } else {
+                layer.bindTooltip("Corridor sequence");
+              }
+            }
+          }).addTo(leafletMap);
+          for (const feature of features.filter(item => item.properties.kind === "boundary_edge")) {
+            const [lon, lat] = feature.geometry.coordinates[0];
+            L.circleMarker([lat, lon], {
+              radius: 7,
+              color: "#ffffff",
+              weight: 2,
+              fillColor: MAP_COLORS[feature.properties.role],
+              fillOpacity: 1
+            }).bindTooltip(`${feature.properties.direction} ${feature.properties.role} edge ${feature.properties.edge_id}`)
+              .addTo(leafletLayer);
+          }
+          leafletMap.fitBounds(leafletLayer.getBounds(), { padding: [24, 24] });
+        } catch (error) {
+          if (leafletMap) { leafletMap.remove(); leafletMap = null; leafletLayer = null; }
+          drawSvgMap(box, features);
+          messages.push(`Showing an offline sketch without a basemap (${error.message}).`);
+        }
+        status.textContent = messages.length ? messages.join(" ") : "All configured edges were found in the network.";
+      } catch (error) {
+        if (sequence === mapSequence) status.textContent = `Map preview failed: ${error.message}`;
+      }
+    }
+
+    // ---------- Artifact helpers and insertion backlog ----------
+    async function fetchRunArtifact(runId, executionId, name) {
+      const query = new URLSearchParams();
+      if (executionId) query.set("execution_id", executionId);
+      return requestJson(
+        `/api/registry/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(name)}?${query}`
+      );
+    }
+
+    function backlogAssessment(metrics) {
+      if (!metrics) return null;
+      const loaded = Number(metrics.loaded);
+      const waiting = Number(metrics.waiting);
+      if (!Number.isFinite(loaded) || !Number.isFinite(waiting) || loaded <= 0) return null;
+      const share = waiting / loaded;
+      const level = share >= 0.10 ? "critical" : share >= 0.05 ? "warning" : "good";
+      return { loaded, waiting, share, level };
+    }
+
+    const BACKLOG_ICON = { good: "✓", warning: "!", critical: "✕" };
+    const BACKLOG_LABEL = { good: "OK", warning: "Warning", critical: "Critical" };
+
+    function backlogBanner(assessment, runLabel, extraText, inline = false) {
+      const banner = makeElement("div", `banner ${assessment.level}${inline ? " inline" : ""}`);
+      banner.setAttribute("role", assessment.level === "good" ? "status" : "alert");
+      const icon = makeElement("span", "banner-icon", BACKLOG_ICON[assessment.level]);
+      icon.setAttribute("aria-hidden", "true");
+      const body = makeElement("div");
+      const title = makeElement("strong", "", `${BACKLOG_LABEL[assessment.level]}: insertion backlog in the ${runLabel}`);
+      const detail = makeElement("div");
+      detail.textContent = assessment.level === "good"
+        ? `${formatNumber(assessment.waiting)} of ${formatNumber(assessment.loaded)} loaded vehicles (${formatPercent(assessment.share)}) were still waiting to enter at the end.`
+        : `${formatNumber(assessment.waiting)} of ${formatNumber(assessment.loaded)} loaded vehicles (${formatPercent(assessment.share)}) never entered the network. ` +
+          "Teleporting is switched off, so congestion shows up here instead of as teleports. Review entry capacity and boundary demand before approving.";
+      body.append(title, detail);
+      if (extraText) body.append(makeElement("div", "subtle", extraText));
+      banner.append(icon, body);
+      return banner;
+    }
+
+    let approvalWarningSequence = 0;
+    async function updateApprovalBacklogWarning() {
+      const container = document.getElementById("approval-backlog-warning");
+      const gate = document.getElementById("acceptance-gate").value;
+      const job = selectedWorkflowJob;
+      const sequence = ++approvalWarningSequence;
+      container.replaceChildren();
+      const artifactForGate = { G8: ["smoke_simulation_report", "smoke run (G7)"], G10: ["production_simulation_report", "production run (G9)"] };
+      if (!job || !artifactForGate[gate] || job.status === "RUNNING") return;
+      const [artifactName, runLabel] = artifactForGate[gate];
+      try {
+        const report = await fetchRunArtifact(job.run_id, job.execution_id, artifactName);
+        if (sequence !== approvalWarningSequence) return;
+        const assessment = backlogAssessment(report.metrics);
+        if (!assessment) return;
+        let extra = "";
+        if (gate === "G10") {
+          try {
+            const comparison = await fetchRunArtifact(job.run_id, job.execution_id, "scenario_comparison");
+            const worst = (comparison.scenarios || [])
+              .map(scenario => ({ scenario, assessment: backlogAssessment(scenario) }))
+              .filter(item => item.assessment)
+              .sort((a, b) => b.assessment.share - a.assessment.share)[0];
+            if (worst) {
+              extra = `Highest scenario backlog: ${scenarioLabel(worst.scenario)} — ${formatNumber(worst.assessment.waiting)} vehicles (${formatPercent(worst.assessment.share)}).`;
+            }
+          } catch (error) { /* scenario comparison not produced yet */ }
+        }
+        if (sequence !== approvalWarningSequence) return;
+        container.replaceChildren(backlogBanner(assessment, runLabel, extra, true));
+      } catch (error) {
+        /* report not produced yet for this execution */
+      }
+    }
+
+    // ---------- Gate progress bar ----------
+    const GATE_SHORT_NAMES = {
+      G0: "Setup", G1: "Corridor", G2: "Data", G3: "Network", G4: "Ramps", G5: "OD",
+      G6: "Routes", G7: "Smoke", G8: "Validate", G9: "Production", G10: "Analysis", G11: "Report"
+    };
+    const RUNNABLE_STAGES = ["G7", "G8", "G9", "G10", "G11"];
+    const APPROVAL_GATES = ["G4", "G5", "G6", "G8", "G10"];
+    let workflowProgressKey = "";
+    let workflowProgressReport = null;
+    let selectedGateId = null;
+
+    function gateDisplayState(gate, isNext) {
+      const evidenceText = [...(gate.blockers || []), ...(gate.missing_evidence || [])].join(" ").toLowerCase();
+      if (
+        APPROVAL_GATES.includes(gate.id) &&
+        (gate.status === "BLOCKED" || gate.status === "NOT_RUN") &&
+        /accept|approv/.test(evidenceText)
+      ) return ["NEEDS_APPROVAL", "Needs approval"];
+      if (gate.status === "NOT_RUN" && isNext) return ["READY", "Next"];
+      return {
+        PASS: ["PASS", "Done"],
+        CONDITIONAL_PASS: ["CONDITIONAL_PASS", "Done, conditions"],
+        BLOCKED: ["BLOCKED", "Blocked"],
+        FAIL: ["FAIL", "Failed"],
+        NOT_RUN: ["NOT_RUN", "Not run"],
+        READY: ["READY", "Ready"]
+      }[gate.status] || [gate.status || "UNKNOWN", gate.status || "Unknown"];
+    }
+
+    function stageOptionLabel(option) {
+      if (!option.dataset.baseLabel) option.dataset.baseLabel = option.textContent;
+      return option.dataset.baseLabel;
+    }
+
+    function renderWorkflowProgressRunning(job) {
+      document.getElementById("workflow-progress-note").textContent =
+        `${job.operation || "A stage"} is running for ${job.run_id}. Gate progress refreshes when it finishes.`;
+      for (const step of document.querySelectorAll("#workflow-progress .progress-step")) {
+        step.disabled = true;
+      }
+    }
+
+    function renderGateDetail(gateId) {
+      const container = document.getElementById("workflow-gate-detail");
+      container.replaceChildren();
+      const report = workflowProgressReport;
+      const gate = report && (report.gates || []).find(item => item.id === gateId);
+      if (!gate) return;
+      const gates = report.gates || [];
+      const firstOpen = gates.findIndex(item => item.status !== "PASS" && item.status !== "CONDITIONAL_PASS");
+      const [stateClass, stateLabel] = gateDisplayState(gate, gates.indexOf(gate) === firstOpen);
+      const box = makeElement("div", ["BLOCKED", "FAIL"].includes(stateClass) ? "finding" : "finding warning");
+      box.append(makeElement("strong", "", `${gate.id} ${gate.stage} — ${stateLabel}`));
+      let detailCount = 0;
+      for (const [label, items] of [
+        ["Blocker", gate.blockers],
+        ["Missing evidence", gate.missing_evidence],
+        ["Condition", gate.conditions]
+      ]) {
+        for (const item of items || []) {
+          box.append(makeElement("div", "", `${label}: ${item}`));
+          detailCount += 1;
+        }
+      }
+      if (!detailCount) box.append(makeElement("div", "", "No blockers or conditions recorded for this gate."));
+      const actions = makeElement("div", "actions");
+      if (RUNNABLE_STAGES.includes(gate.id)) {
+        const runButton = makeElement("button", "secondary", `Select ${gate.id} to run`);
+        runButton.type = "button";
+        runButton.addEventListener("click", () => {
+          document.getElementById("workflow-stage-select").value = gate.id;
+          updateSumoGuiSetting();
+          document.getElementById("run-workflow-stage").focus();
+        });
+        actions.append(runButton);
+      }
+      if (APPROVAL_GATES.includes(gate.id)) {
+        const approveButton = makeElement("button", "secondary", `Open ${gate.id} approval form`);
+        approveButton.type = "button";
+        approveButton.addEventListener("click", () => {
+          document.getElementById("acceptance-gate").value = gate.id;
+          updateAcceptanceArtifactChoices();
+          document.getElementById("accept-workflow-gate").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        actions.append(approveButton);
+      }
+      if (actions.children.length) box.append(actions);
+      container.append(box);
+    }
+
+    function renderWorkflowProgress(report, job) {
+      workflowProgressReport = report;
+      const container = document.getElementById("workflow-progress");
+      container.replaceChildren();
+      const gates = report.gates || [];
+      const firstOpen = gates.findIndex(gate => gate.status !== "PASS" && gate.status !== "CONDITIONAL_PASS");
+      let done = 0;
+      gates.forEach((gate, index) => {
+        const [stateClass, stateLabel] = gateDisplayState(gate, index === firstOpen);
+        if (gate.status === "PASS" || gate.status === "CONDITIONAL_PASS") done += 1;
+        const step = makeElement("button", `progress-step ${stateClass}`);
+        step.type = "button";
+        step.setAttribute("role", "listitem");
+        step.setAttribute("aria-label", `${gate.id} ${gate.stage}: ${stateLabel}`);
+        step.title = `${gate.id} ${gate.stage}: ${stateLabel}`;
+        step.append(
+          makeElement("strong", "", gate.id),
+          makeElement("span", "", GATE_SHORT_NAMES[gate.id] || gate.stage),
+          makeElement("span", "step-state", stateLabel)
+        );
+        if (gate.id === selectedGateId) step.classList.add("selected");
+        step.addEventListener("click", () => {
+          selectedGateId = gate.id;
+          for (const other of container.children) other.classList.remove("selected");
+          step.classList.add("selected");
+          renderGateDetail(gate.id);
+        });
+        container.append(step);
+      });
+
+      const stageSelect = document.getElementById("workflow-stage-select");
+      for (const option of stageSelect.options) {
+        const gate = gates.find(item => item.id === option.value);
+        const base = stageOptionLabel(option);
+        if (!gate) { option.textContent = base; continue; }
+        const [, label] = gateDisplayState(gate, gates.indexOf(gate) === firstOpen);
+        option.textContent = `${base} · ${label}`;
+      }
+      const nextGate = gates[firstOpen];
+      if (nextGate && RUNNABLE_STAGES.includes(nextGate.id)) {
+        stageSelect.value = nextGate.id;
+        updateSumoGuiSetting();
+      }
+      const nextText = nextGate
+        ? `Next: ${nextGate.id} ${nextGate.stage}.`
+        : "All gates are complete.";
+      document.getElementById("workflow-progress-note").textContent =
+        `${done} of ${gates.length} gates done for ${job.run_id}. ${nextText} ${report.next_action || ""} Click a gate for details.`;
+      if (selectedGateId) renderGateDetail(selectedGateId);
+    }
+
+    async function loadWorkflowProgress(job, force = false) {
+      const key = `${job.execution_id}:${job.status}:${job.completed_at || ""}:${job.operation || ""}`;
+      if (!force && key === workflowProgressKey) return;
+      if (!workflowProgressKey.startsWith(`${job.execution_id}:`)) {
+        selectedGateId = null;
+        document.getElementById("workflow-gate-detail").replaceChildren();
+        document.getElementById("workflow-progress").replaceChildren();
+      }
+      workflowProgressKey = key;
+      const note = document.getElementById("workflow-progress-note");
+      if (job.status === "STATUS_UNKNOWN") {
+        note.textContent = "Gate progress is unavailable: the dashboard restarted while a stage was running. Inspect the execution in Run lineage.";
+        document.getElementById("workflow-progress").replaceChildren();
+        return;
+      }
+      note.textContent = "Loading gate progress…";
+      try {
+        const url = `/api/workflows/${encodeURIComponent(job.run_id)}/${encodeURIComponent(job.execution_id)}/readiness`;
+        const payload = await requestJson(url);
+        if (!selectedWorkflowJob || selectedWorkflowJob.execution_id !== job.execution_id) return;
+        renderWorkflowProgress(payload.report, job);
+      } catch (error) {
+        workflowProgressKey = "";
+        note.textContent = `Gate progress could not be loaded: ${error.message}`;
+      }
+    }
+
+    // ---------- Results tab ----------
+    let resultsRuns = [];
+    let resultsData = null;
+    let resultsSequence = 0;
+    const RESULT_METRICS = {
+      waiting: { label: "Vehicles waiting to enter", unit: "veh", digits: 0, lowerIsBetter: true },
+      mean_speed_m_s: { label: "Mean speed", unit: "m/s", digits: 1, lowerIsBetter: false },
+      mean_trip_duration_s: { label: "Mean trip duration", unit: "s", digits: 0, lowerIsBetter: true },
+      mean_time_loss_s: { label: "Mean time loss", unit: "s", digits: 0, lowerIsBetter: true },
+      mean_waiting_s: { label: "Mean waiting time per vehicle", unit: "s", digits: 1, lowerIsBetter: true },
+      completed_trips: { label: "Completed trips", unit: "trips", digits: 0, lowerIsBetter: false },
+      inserted: { label: "Vehicles inserted", unit: "veh", digits: 0, lowerIsBetter: false }
+    };
+
+    function scenarioLabel(scenario) {
+      const multiplier = Number(scenario.demand_multiplier);
+      if (Number.isFinite(multiplier) && multiplier !== 1) {
+        const change = Math.round((multiplier - 1) * 100);
+        return `${change > 0 ? "+" : ""}${change}% demand`;
+      }
+      return scenario.scenario || "Scenario";
+    }
+
+    async function refreshResultsRuns(preferred) {
+      const select = document.getElementById("results-run-select");
+      const status = document.getElementById("results-status");
+      try {
+        const payload = await requestJson("/api/registry/runs?limit=500");
+        const seen = new Set();
+        resultsRuns = [];
+        for (const run of payload) {
+          const key = `${run.run_id}|${run.execution_id || ""}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          resultsRuns.push(run);
+        }
+        select.replaceChildren();
+        select.append(makeElement("option", "", resultsRuns.length ? "Select a run execution…" : "No indexed runs found"));
+        select.firstElementChild.value = "";
+        resultsRuns.forEach((run, index) => {
+          const option = makeElement("option", "", [
+            run.corridor_id || "Unknown corridor",
+            run.run_id,
+            run.execution_id || "legacy execution"
+          ].join(" · "));
+          option.value = String(index);
+          select.append(option);
+        });
+        const preferredIndex = preferred
+          ? resultsRuns.findIndex(run => run.run_id === preferred.run_id && (run.execution_id || "") === (preferred.execution_id || ""))
+          : -1;
+        if (preferredIndex >= 0) {
+          select.value = String(preferredIndex);
+          await loadResults();
+        } else {
+          status.textContent = resultsRuns.length
+            ? `${resultsRuns.length} run execution(s) available.`
+            : "The registry contains no indexed runs yet.";
+        }
+      } catch (error) {
+        resultsRuns = [];
+        status.textContent = `Could not load runs: ${error.message}`;
+      }
+    }
+
+    function metricTile(label, value, sub, level) {
+      const tile = makeElement("div", `tile${level && level !== "good" ? ` ${level === "critical" ? "critical" : "warn"}` : ""}`);
+      tile.append(makeElement("span", "tile-label", label), makeElement("span", "tile-value", value));
+      if (sub) tile.append(makeElement("span", "tile-sub", sub));
+      return tile;
+    }
+
+    function renderMetricTiles(containerId, metrics, compact = false) {
+      const container = document.getElementById(containerId);
+      container.replaceChildren();
+      const backlog = backlogAssessment(metrics);
+      const loaded = Number(metrics.loaded);
+      const speed = Number(metrics.mean_speed_m_s);
+      const tiles = [
+        metricTile("Loaded", formatNumber(metrics.loaded), "vehicles in the route file"),
+        metricTile("Inserted", formatNumber(metrics.inserted), loaded > 0 ? `${formatPercent(metrics.inserted / loaded)} of loaded` : ""),
+        metricTile(
+          "Waiting to enter",
+          formatNumber(metrics.waiting),
+          backlog ? `${formatPercent(backlog.share)} of loaded · ${BACKLOG_LABEL[backlog.level]}` : "",
+          backlog && backlog.level
+        ),
+        metricTile("Completed trips", formatNumber(metrics.completed_trips), loaded > 0 ? `${formatPercent(metrics.completed_trips / loaded)} of loaded` : ""),
+        metricTile("Mean speed", Number.isFinite(speed) ? `${speed.toFixed(1)} m/s` : "—", Number.isFinite(speed) ? `${(speed * 2.23694).toFixed(1)} mph` : "")
+      ];
+      if (!compact) {
+        tiles.push(
+          metricTile("Still running at end", formatNumber(metrics.running), "vehicles on the network"),
+          metricTile("Mean trip duration", `${formatNumber(metrics.mean_trip_duration_s)} s`, Number.isFinite(Number(metrics.mean_trip_duration_s)) ? `${(metrics.mean_trip_duration_s / 60).toFixed(1)} min` : ""),
+          metricTile("Mean time loss", `${formatNumber(metrics.mean_time_loss_s)} s`, "per completed trip"),
+          metricTile("Mean waiting time", `${formatNumber(metrics.mean_waiting_s, 1)} s`, "stopped time per trip"),
+          metricTile("Collisions", formatNumber(metrics.collisions), ""),
+          metricTile("Teleports", formatNumber(metrics.teleports), "switched off in SUMO config")
+        );
+      } else {
+        tiles.push(metricTile("Collisions", formatNumber(metrics.collisions), ""));
+      }
+      container.append(...tiles);
+    }
+
+    function niceStep(roughStep) {
+      if (!(roughStep > 0)) return 1;
+      const exponent = Math.pow(10, Math.floor(Math.log10(roughStep)));
+      for (const multiple of [1, 2, 5, 10]) {
+        if (roughStep <= multiple * exponent) return multiple * exponent;
+      }
+      return 10 * exponent;
+    }
+
+    function renderScenarioChart() {
+      const container = document.getElementById("results-chart");
+      container.replaceChildren();
+      const data = resultsData;
+      const metricKey = document.getElementById("results-metric").value;
+      const metric = RESULT_METRICS[metricKey];
+      if (!data || !data.production) {
+        container.append(makeElement("p", "subtle", "No production report loaded."));
+        return;
+      }
+      const bars = [{ label: "Baseline", value: Number(data.production.metrics[metricKey]), baseline: true }];
+      for (const scenario of (data.comparison && data.comparison.scenarios) || []) {
+        bars.push({ label: scenarioLabel(scenario), value: Number(scenario[metricKey]) });
+      }
+      const valid = bars.filter(bar => Number.isFinite(bar.value));
+      if (valid.length < 2) {
+        container.append(makeElement("p", "subtle", data.comparison
+          ? "This metric is not recorded for the scenarios."
+          : "No G10 scenario comparison is registered for this execution yet."));
+        return;
+      }
+      const baselineValue = bars[0].value;
+      const width = 960, height = 300;
+      const margin = { top: 28, right: 16, bottom: 44, left: 64 };
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      const dataMax = Math.max(...valid.map(bar => bar.value)) * 1.08;
+      const tickStep = niceStep(Math.max(dataMax, metric.digits ? 0.1 : 1) / 4);
+      const tickCount = Math.max(1, Math.ceil(Math.max(dataMax, tickStep) / tickStep));
+      const maxValue = tickStep * tickCount;
+      const tickDigits = Math.max(0, -Math.floor(Math.log10(tickStep)));
+      const y = value => margin.top + plotHeight - (value / maxValue) * plotHeight;
+      const band = plotWidth / bars.length;
+      const barWidth = Math.min(96, band * 0.5);
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", `${metric.label} by demand scenario`);
+      const add = (tag, attributes, text) => {
+        const node = document.createElementNS(ns, tag);
+        for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+        if (text != null) node.textContent = text;
+        svg.append(node);
+        return node;
+      };
+      for (let tick = 0; tick <= tickCount; tick += 1) {
+        const value = tickStep * tick;
+        const ty = y(value);
+        add("line", { x1: margin.left, x2: width - margin.right, y1: ty, y2: ty, stroke: "var(--grid-line)", "stroke-width": tick === 0 ? 1.5 : 1 });
+        add("text", { x: margin.left - 8, y: ty + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-secondary)" }, formatNumber(value, tickDigits));
+      }
+      add("text", { x: 14, y: margin.top + plotHeight / 2, transform: `rotate(-90 14 ${margin.top + plotHeight / 2})`, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)" }, metric.unit);
+      const tooltip = makeElement("div", "chart-tooltip");
+      tooltip.hidden = true;
+      bars.forEach((bar, index) => {
+        const centerX = margin.left + band * index + band / 2;
+        add("text", { x: centerX, y: height - margin.bottom + 20, "text-anchor": "middle", "font-size": 12, fill: "var(--text-primary)", "font-weight": bar.baseline ? 700 : 500 }, bar.label);
+        if (!Number.isFinite(bar.value)) return;
+        const top = y(bar.value);
+        const base = y(0);
+        const left = centerX - barWidth / 2;
+        const radius = Math.min(4, Math.max(0, base - top));
+        const path = `M${left},${base} L${left},${top + radius} Q${left},${top} ${left + radius},${top} L${left + barWidth - radius},${top} Q${left + barWidth},${top} ${left + barWidth},${top + radius} L${left + barWidth},${base} Z`;
+        add("path", { d: path, fill: "var(--series-1)", opacity: bar.baseline ? 0.65 : 1 });
+        add("text", { x: centerX, y: top - 7, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "var(--text-primary)" }, formatNumber(bar.value, metric.digits));
+        const hit = add("rect", { x: centerX - band / 2 + 4, y: margin.top, width: band - 8, height: plotHeight, fill: "transparent" });
+        const change = bar.baseline ? "" : ` (${formatSigned(bar.value - baselineValue, metric.digits)} vs baseline)`;
+        const describe = `${bar.label}: ${formatNumber(bar.value, metric.digits)} ${metric.unit}${change}`;
+        hit.setAttribute("tabindex", "0");
+        hit.setAttribute("aria-label", describe);
+        const show = event => {
+          tooltip.textContent = describe;
+          tooltip.hidden = false;
+          const rect = container.getBoundingClientRect();
+          const svgRect = svg.getBoundingClientRect();
+          const scaleRatio = svgRect.width / width;
+          tooltip.style.left = `${Math.min(rect.width - 220, Math.max(0, centerX * scaleRatio - 80))}px`;
+          tooltip.style.top = `${Math.max(0, top * scaleRatio - 46)}px`;
+        };
+        hit.addEventListener("mouseenter", show);
+        hit.addEventListener("focus", show);
+        hit.addEventListener("mouseleave", () => { tooltip.hidden = true; });
+        hit.addEventListener("blur", () => { tooltip.hidden = true; });
+      });
+      container.append(svg, tooltip);
+    }
+
+    function renderScenarioTable() {
+      const rows = document.getElementById("results-scenario-rows");
+      rows.replaceChildren();
+      const data = resultsData;
+      if (!data || !data.production) {
+        const row = makeElement("tr");
+        addCell(row, "No production report loaded.").colSpan = 10;
+        rows.append(row);
+        return;
+      }
+      const baseline = data.production.metrics;
+      const entries = [{ label: "Baseline", multiplier: 1, values: baseline, status: data.production.status, baseline: true }];
+      for (const scenario of (data.comparison && data.comparison.scenarios) || []) {
+        entries.push({ label: scenarioLabel(scenario), multiplier: scenario.demand_multiplier, values: scenario, status: scenario.status });
+      }
+      for (const entry of entries) {
+        const row = makeElement("tr");
+        addCell(row, entry.label);
+        addCell(row, `×${formatNumber(entry.multiplier, 2)}`);
+        for (const [key, digits, unit] of [
+          ["loaded", 0, ""], ["inserted", 0, ""], ["waiting", 0, ""], ["completed_trips", 0, ""],
+          ["mean_speed_m_s", 1, " m/s"], ["mean_trip_duration_s", 0, " s"], ["mean_time_loss_s", 0, " s"]
+        ]) {
+          const cell = addCell(row, `${formatNumber(entry.values[key], digits)}${unit}`);
+          if (key === "waiting") {
+            const assessment = backlogAssessment(entry.values);
+            if (assessment) cell.append(makeElement("div", "subtle", `${formatPercent(assessment.share)} · ${BACKLOG_LABEL[assessment.level]}`));
+          }
+          if (!entry.baseline && Number.isFinite(Number(entry.values[key])) && Number.isFinite(Number(baseline[key]))) {
+            const delta = Number(entry.values[key]) - Number(baseline[key]);
+            const metric = key === "inserted" ? null : RESULT_METRICS[key];
+            const worse = metric ? (metric.lowerIsBetter ? delta > 0 : delta < 0) : false;
+            const deltaClass = metric ? (worse ? "delta-up" : "delta-down") : "subtle";
+            if (delta !== 0) {
+              cell.append(makeElement("div", deltaClass, `${formatSigned(delta, digits)} vs baseline`));
+            }
+          }
+        }
+        addCell(row, entry.status);
+        rows.append(row);
+      }
+      if (!data.comparison) {
+        const row = makeElement("tr");
+        addCell(row, "No G10 scenario comparison is registered for this execution yet.").colSpan = 10;
+        rows.append(row);
+      }
+    }
+
+    function humanizeShortfallKey(key) {
+      return key
+        .replace(/_veh_h$/i, "")
+        .replace(/_/g, " ")
+        .replace(/\b(eb|wb|nb|sb|od)\b/gi, match => match.toUpperCase())
+        .replace(/^\w/, match => match.toUpperCase());
+    }
+
+    function renderResults() {
+      const data = resultsData;
+      const backlogContainer = document.getElementById("results-backlog");
+      backlogContainer.replaceChildren();
+      if (data && data.production) {
+        renderMetricTiles("results-tiles", data.production.metrics);
+        const assessment = backlogAssessment(data.production.metrics);
+        if (assessment) {
+          const worst = ((data.comparison && data.comparison.scenarios) || [])
+            .map(scenario => ({ scenario, assessment: backlogAssessment(scenario) }))
+            .filter(item => item.assessment)
+            .sort((a, b) => b.assessment.share - a.assessment.share)[0];
+          const extra = worst
+            ? `Highest scenario backlog: ${scenarioLabel(worst.scenario)} — ${formatNumber(worst.assessment.waiting)} vehicles (${formatPercent(worst.assessment.share)}, ${BACKLOG_LABEL[worst.assessment.level]}).`
+            : "";
+          backlogContainer.append(backlogBanner(assessment, "production run (G9)", extra));
+        }
+      } else {
+        const tiles = document.getElementById("results-tiles");
+        tiles.replaceChildren(makeElement("p", "subtle", data && data.productionError
+          ? `No production report: ${data.productionError}`
+          : "No production report loaded."));
+      }
+      if (data && data.smoke) {
+        renderMetricTiles("results-smoke", data.smoke.metrics, true);
+      } else {
+        document.getElementById("results-smoke").replaceChildren(makeElement("p", "subtle", data && data.smokeError
+          ? `No smoke report: ${data.smokeError}`
+          : "No smoke report loaded."));
+      }
+      const shortfalls = document.getElementById("results-shortfalls");
+      shortfalls.replaceChildren();
+      const recorded = data && data.production && data.production.accepted_shortfalls;
+      if (recorded && Object.keys(recorded).length) {
+        const list = makeElement("ul");
+        for (const [key, value] of Object.entries(recorded)) {
+          list.append(makeElement("li", "", `${humanizeShortfallKey(key)}: ${formatNumber(value, 1)} veh/h`));
+        }
+        shortfalls.append(list);
+      } else {
+        shortfalls.textContent = data && data.production ? "No accepted shortfalls are recorded with this production run." : "None loaded.";
+      }
+      renderScenarioChart();
+      renderScenarioTable();
+    }
+
+    async function loadResults() {
+      const status = document.getElementById("results-status");
+      const index = document.getElementById("results-run-select").value;
+      const run = resultsRuns[Number(index)];
+      if (!index || !run) {
+        status.textContent = "Select a run execution first.";
+        return;
+      }
+      const sequence = ++resultsSequence;
+      status.textContent = "Loading and verifying reports…";
+      const [production, smoke, comparison] = await Promise.allSettled([
+        fetchRunArtifact(run.run_id, run.execution_id, "production_simulation_report"),
+        fetchRunArtifact(run.run_id, run.execution_id, "smoke_simulation_report"),
+        fetchRunArtifact(run.run_id, run.execution_id, "scenario_comparison")
+      ]);
+      if (sequence !== resultsSequence) return;
+      const valid = result => result.status === "fulfilled" && result.value && typeof result.value === "object";
+      resultsData = {
+        run,
+        production: valid(production) && production.value.metrics ? production.value : null,
+        productionError: production.status === "rejected" ? production.reason.message : null,
+        smoke: valid(smoke) && smoke.value.metrics ? smoke.value : null,
+        smokeError: smoke.status === "rejected" ? smoke.reason.message : null,
+        comparison: valid(comparison) && Array.isArray(comparison.value.scenarios) ? comparison.value : null
+      };
+      const found = ["production", "smoke", "comparison"].filter(key => resultsData[key]).length;
+      status.textContent = found
+        ? `${run.corridor_id || "Corridor"} · ${run.run_id} · ${run.execution_id || "legacy execution"} — ${found} of 3 reports found and verified.`
+        : `No simulation reports are registered for ${run.run_id}. Run G7/G9/G10 first, or pick another execution.`;
+      renderResults();
+    }
+
+    function viewSelectedWorkflowResults() {
+      if (!selectedWorkflowJob) {
+        setWorkflowStatus("Select an execution first.");
+        return;
+      }
+      const preferred = { run_id: selectedWorkflowJob.run_id, execution_id: selectedWorkflowJob.execution_id };
+      selectDashboardView("results");
+      refreshResultsRuns(preferred);
+    }
+
+    // ---------- Wiring ----------
+    function initDashboardEnhancements() {
+      const savedReviewer = storageGet(REVIEWER_STORAGE_KEY) || "";
+      for (const input of document.querySelectorAll(".reviewer-input")) {
+        if (!input.value) input.value = savedReviewer;
+        input.addEventListener("input", () => {
+          const value = input.value.trim();
+          if (isRealReviewerName(value)) storageSet(REVIEWER_STORAGE_KEY, value);
+          for (const other of document.querySelectorAll(".reviewer-input")) {
+            if (other !== input && !other.value.trim()) other.value = value;
+          }
+        });
+      }
+      updateG0AcceptanceButton();
+      for (const button of document.querySelectorAll(".copy-log")) {
+        button.addEventListener("click", () => copyLog(button));
+      }
+      document.getElementById("setup-view").addEventListener("input", event => {
+        if (event.target.classList && event.target.classList.contains("path-input")) schedulePathCheck();
+      });
+      document.getElementById("map-preview-button").addEventListener("click", previewMap);
+      document.getElementById("refresh-results-runs").addEventListener("click", () => refreshResultsRuns());
+      document.getElementById("load-results").addEventListener("click", loadResults);
+      document.getElementById("results-run-select").addEventListener("change", loadResults);
+      document.getElementById("results-metric").addEventListener("change", renderScenarioChart);
+      document.getElementById("view-workflow-results").addEventListener("click", viewSelectedWorkflowResults);
+      document.addEventListener("visibilitychange", resumePausedPolls);
+    }
+
+    renderEditor(defaultConfig());
+    refreshConfigList().catch(showError);
+    initDashboardEnhancements();
+  </script>
+</body>
+</html>

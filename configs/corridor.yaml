@@ -1,0 +1,135 @@
+project:
+  id: "i4"
+  name: "I-4 Corridor"
+
+network:
+  type: "freeway"
+
+boundaries:
+  north:
+    name: "Florida Turnpike"
+    active: false
+  south:
+    name: "I-275"
+    active: false
+  east:
+    name: "Florida Turnpike"
+    active: true
+  west:
+    name: "I-275"
+    active: true
+
+directions:
+  EB:
+    enabled: true
+    origin_boundary: west
+    destination_boundary: east
+    origin_roadways:
+      - "10320182"
+      - "10190007"
+    destination_roadways:
+      - "75280000"
+      - "75470138"
+    origin_edges:
+      - "87174961"
+      - "47234161"
+    corridor_order: ascending
+    source_demand_field: eb_ddhv
+    destination_edges:
+      - "83229463"
+      - "710290090"
+  WB:
+    enabled: true
+    origin_boundary: east
+    destination_boundary: west
+    origin_roadways:
+      - "75470143"
+      - "75280000"
+    destination_roadways:
+      - "10190451"
+      - "10190008"
+    origin_edges:
+      - "83229482"
+      - "603480680"
+    destination_edges:
+      - "47234169"
+      - "10965085"
+    corridor_order: descending
+    source_demand_field: wb_ddhv
+  NB:
+    enabled: false
+    origin_boundary: south
+    destination_boundary: north
+    origin_edges: []
+    destination_edges: []
+  SB:
+    enabled: false
+    origin_boundary: north
+    destination_boundary: south
+    origin_edges: []
+    destination_edges: []
+
+inputs:
+  sequence_roadways:
+    - "10190000"
+    - "16320000"
+    - "92130000"
+    - "75280000"
+  gis_aadt: "GIS data/aadt/aadt.shp"
+  gis_truck_volume: "GIS data/truck_volume/truck_volume.shp"
+  corridor_sequence: "experiments/i4_corridor/data_agent_v2/connected_i4_corridor_sequence.geojson"
+  source_network: "network_sources/osm.net.xml.gz"
+  corridor_network: "experiments/i4_corridor/network_v45_fresh_regression/network_buffered.net.xml"
+  ramp_inventory: "experiments/i4_corridor/data_agent_v2/directional_ramp_inventory.csv"
+  ramp_mapping: "experiments/i4_corridor/od_agent_v1/ramp_zone_mapping_derived.csv"
+  ramp_mapping_review: "experiments/i4_corridor/od_agent_v1/ramp_mapping_review.json"
+  boundary_demand: "experiments/i4_corridor/od_agent_v1/boundary_origin_demand.json"
+  interchange_inventory: "experiments/i4_corridor/data_agent_v2/corridor_interchanges.csv"
+
+od:
+  allocation_method: event_sweep
+
+route:
+  path_method: directed_breadth_first
+  mainline_corridor_buffer_m: 125
+
+simulation:
+  sumo_executable: "sumo"
+  smoke_duration: 600
+  production_duration: 3600
+  step_length: 1
+  truck_share: 0.09784312773606943
+
+analysis:
+  detector_enabled: false
+  calibration_enabled: false
+
+scenario:
+  multipliers:
+    - 1.0
+    - 1.1
+    - 1.2
+
+outputs:
+  root: "experiments/i4_corridor"
+  corridor: "experiments/i4_corridor"
+  network: "runs/network_candidates/i4"
+  data_agent: "experiments/i4_corridor/data_agent_v2"
+  od: "experiments/i4_corridor/od_agent_v1"
+  routes: "experiments/i4_corridor/route_agent_v1"
+  simulation: "experiments/i4_corridor/simulation_v1"
+  traffic_analysis: "experiments/i4_corridor/traffic_analysis_agent_v1"
+  scenario: "experiments/i4_corridor/scenario_analysis_agent_v1"
+  report: "experiments/i4_corridor/report_agent_v1"
+  runs: "runs"
+
+agents:
+  corridor_definition: "experiments/i4_corridor/corridor_definition/corridor_definition_agent.py"
+  data_preparation: "experiments/i4_corridor/data_agent_v2/data_agent.py"
+  od_generation: "experiments/i4_corridor/od_agent_v1/od_agent.py"
+  route_generation: "experiments/i4_corridor/route_agent_v1/route_agent.py"
+  simulation: "experiments/i4_corridor/simulation_v1/simulation_agent.py"
+  validation: "experiments/i4_corridor/simulation_v1/validation_agent.py"
+  traffic_analysis: "experiments/i4_corridor/traffic_analysis_agent_v1/traffic_analysis_agent.py"
+  scenario_analysis: "experiments/i4_corridor/scenario_analysis_agent_v1/scenario_analysis_agent.py"
+  report: "experiments/i4_corridor/report_agent_v1/report_agent.py"

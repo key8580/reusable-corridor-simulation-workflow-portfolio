@@ -1,0 +1,140 @@
+project:
+  id: "i75"
+  name: "I-75 Corridor"
+
+network:
+  type: "freeway"
+
+boundaries:
+  north:
+    name: "I-4 at I-75"
+    active: true
+  south:
+    name: "I-275 at I-75"
+    active: true
+  east:
+    name: "Inactive east boundary"
+    active: false
+  west:
+    name: "Inactive west boundary"
+    active: false
+
+directions:
+  NB:
+    enabled: true
+    origin_boundary: south
+    destination_boundary: north
+    origin_roadways:
+      - "13075000"
+      - "13175301"
+    destination_roadways:
+      - "10075000"
+    origin_edges:
+      - "128922362"
+      - "147045192"
+    destination_edges:
+      - "87329544"
+    corridor_order: descending
+    source_demand_field: demand_veh_h
+  SB:
+    enabled: true
+    origin_boundary: north
+    destination_boundary: south
+    origin_roadways:
+      - "10075000"
+      - "10075342"
+    destination_roadways:
+      - "13075000"
+      - "13175302"
+    origin_edges:
+      - "32021665#1"
+      - "464450838"
+    destination_edges:
+      - "87329564"
+      - "147045208"
+    corridor_order: ascending
+    source_demand_field: demand_veh_h
+  EB:
+    enabled: false
+    origin_boundary: west
+    destination_boundary: east
+    origin_roadways: []
+    destination_roadways: []
+    origin_edges: []
+    destination_edges: []
+  WB:
+    enabled: false
+    origin_boundary: east
+    destination_boundary: west
+    origin_roadways: []
+    destination_roadways: []
+    origin_edges: []
+    destination_edges: []
+
+inputs:
+  sequence_roadways:
+    - "13075000"
+    - "10075000"
+  gis_aadt: "GIS data/aadt/aadt.shp"
+  gis_truck_volume: "GIS data/truck_volume/truck_volume.shp"
+  corridor_sequence: "experiments/i75_corridor/network_v1/inputs/i75_corridor_sequence.geojson"
+  source_network: "experiments/i75_corridor/network_v1/network_buffered.net.xml"
+  corridor_network: "experiments/i75_corridor/network_v1/network_buffered.net.xml"
+  ramp_inventory: "experiments/i75_corridor/demand_v1/ramp_demand.csv"
+  ramp_mapping: "experiments/i75_corridor/network_v1/ramp_sumo_edge_mapping.json"
+  ramp_mapping_review: "experiments/i75_corridor/network_v1/ramp_mapping_review.json"
+  ramp_attachments: "experiments/i75_corridor/demand_v1/ramp_attachment_positions.csv"
+  boundary_demand: "experiments/i75_corridor/demand_v1/boundary_demand.csv"
+  interchange_inventory: "experiments/i75_corridor/network_v1/ramp_inventory_verified.json"
+
+od:
+  allocation_method: capped_proportional_downstream
+
+data_agent:
+  direction_factor_direction: "NB"
+
+route:
+  mainline_corridor_buffer_m: 150
+  path_method: directed_breadth_first
+
+simulation:
+  sumo_executable: "sumo"
+  config_template: "experiments/i75_corridor/simulation_v1/simulation_template.sumocfg"
+  smoke_duration: 600
+  production_duration: 3600
+  step_length: 1
+  truck_share: 0.09413328504165158
+
+analysis:
+  detector_enabled: false
+  calibration_enabled: false
+
+scenario:
+  multipliers:
+    - 1.0
+    - 1.1
+    - 1.2
+
+agents:
+  corridor_definition: "experiments/i4_corridor/corridor_definition/corridor_definition_agent.py"
+  data_preparation: "experiments/i4_corridor/data_agent_v2/data_agent.py"
+  od_generation: "experiments/i4_corridor/od_agent_v1/od_agent.py"
+  route_generation: "experiments/i4_corridor/route_agent_v1/route_agent.py"
+  simulation: "experiments/i4_corridor/simulation_v1/simulation_agent.py"
+  validation: "experiments/i4_corridor/simulation_v1/validation_agent.py"
+  traffic_analysis: "experiments/i4_corridor/traffic_analysis_agent_v1/traffic_analysis_agent.py"
+  scenario_analysis: "experiments/i4_corridor/scenario_analysis_agent_v1/scenario_analysis_agent.py"
+  report: "experiments/i4_corridor/report_agent_v1/report_agent.py"
+
+outputs:
+  root: "runs/i75_config"
+  corridor: "runs/i75_config"
+  network: "runs/network_candidates/i75"
+  data_agent: "runs/i75_config/data"
+  od: "runs/i75_config/od"
+  routes: "runs/i75_config/routes"
+  simulation: "runs/i75_config/simulation"
+  traffic_analysis: "runs/i75_config/traffic_analysis"
+  scenario: "runs/i75_config/scenario"
+  report: "runs/i75_config/report"
+  runs: "runs"

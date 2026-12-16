@@ -1,0 +1,4 @@
+geopandas>=1.0,<2
+pandas>=2.2,<4
+shapely>=2.0,<3
+sumolib>=1.24,<2
