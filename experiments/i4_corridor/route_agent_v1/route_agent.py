@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import heapq
 import json
 import sys

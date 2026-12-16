@@ -406,29 +406,6 @@ def run_production_from_execution(
     )
 
 
-def run_production_from_execution(
-    project_root: Path,
-    config_path: Path,
-    network: Path,
-    routes: Path,
-    output: Path,
-    network_artifact_id: str,
-    route_artifact_id: str,
-    validation_artifact_id: str,
-) -> dict[str, object]:
-    return _run_execution_mode(
-        project_root,
-        config_path,
-        network,
-        routes,
-        output,
-        network_artifact_id,
-        route_artifact_id,
-        mode="production",
-        validation_artifact_id=validation_artifact_id,
-    )
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)

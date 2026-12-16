@@ -100,6 +100,58 @@ class DirectionalAgentTests(unittest.TestCase):
                     require_positions=True,
                 )
 
+    def test_load_zones_fills_blank_corridor_positions_from_attachments(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            mapping = Path(temporary_directory) / "mapping.csv"
+            attachments = Path(temporary_directory) / "attachments.csv"
+            pd.DataFrame(
+                [
+                    {
+                        "direction": "NB",
+                        "ramp_role": "on",
+                        "gis_fid": "101",
+                        "roadway_id": "ramp-1",
+                        "along_corridor_m": 10.0,
+                        "sumo_edge_id": "on-edge-1",
+                        "demand_veh_h": 100.0,
+                    },
+                    {
+                        "direction": "NB",
+                        "ramp_role": "off",
+                        "gis_fid": "102",
+                        "roadway_id": "ramp-2",
+                        "along_corridor_m": None,
+                        "sumo_edge_id": "off-edge-1",
+                        "demand_veh_h": 50.0,
+                    },
+                ]
+            ).to_csv(mapping, index=False)
+            pd.DataFrame(
+                [
+                    {
+                        "direction": "NB",
+                        "gis_fid": "101",
+                        "sequence_position_m": 15.0,
+                        "mainline_attachment_edge_id": "main-edge-1",
+                    },
+                    {
+                        "direction": "NB",
+                        "gis_fid": "102",
+                        "sequence_position_m": 25.0,
+                        "mainline_attachment_edge_id": "main-edge-2",
+                    },
+                ]
+            ).to_csv(attachments, index=False)
+
+            zones = od_agent._load_zones(
+                mapping,
+                {"on-edge-1", "off-edge-1", "main-edge-1", "main-edge-2"},
+                attachments,
+                require_positions=True,
+            )
+
+        self.assertEqual(zones["along_corridor_m"].tolist(), [10.0, 25.0])
+
     def test_boundary_demand_loader_accepts_csv_input(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             path = Path(temporary_directory) / "boundary_demand.csv"

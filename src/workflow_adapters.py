@@ -137,7 +137,6 @@ def _directional_corridor_edges(
     connector_edges: dict[str, set[str]] = {
         direction: set() for direction in directions
     }
-    corridor_buffer = corridor.buffer(buffer_m)
     node_positions: dict[str, tuple[float, float]] = {}
     for _, element in ET.iterparse(network_path, events=("end",)):
         if element.tag == "junction":
@@ -4549,7 +4548,7 @@ def run_report_and_registry_stage(
     report_text = report_text.split(registry_marker, 1)[0] + (
         registry_marker
         + "\n"
-        + f"- Registered agent manifests after G11 finalization: "
+        + "- Registered agent manifests after G11 finalization: "
         + f"{len(registered_agents)}\n"
         + f"- Registered scenario results: {len(registered_scenarios)}\n"
         + f"- G11 stage record: `{stage_manifest['agent']}` "

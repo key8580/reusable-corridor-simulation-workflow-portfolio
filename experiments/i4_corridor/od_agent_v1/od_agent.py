@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import math
 import sys
@@ -124,7 +123,16 @@ def _load_zones(
     zones = pd.read_csv(path)
     if "direction" in zones:
         zones["direction"] = zones["direction"].astype(str).str.upper()
-    if "along_corridor_m" not in zones and attachment_path is not None:
+    if attachment_path is not None:
+        positions = (
+            pd.to_numeric(zones["along_corridor_m"], errors="coerce")
+            if "along_corridor_m" in zones
+            else pd.Series(float("nan"), index=zones.index)
+        )
+        missing_positions = positions.isna() | ~positions.map(math.isfinite)
+    else:
+        missing_positions = pd.Series(False, index=zones.index)
+    if attachment_path is not None and missing_positions.any():
         attachments = pd.read_csv(
             attachment_path,
             dtype={"direction": str, "gis_fid": str},
@@ -149,13 +157,18 @@ def _load_zones(
         zones["gis_fid"] = zones["gis_fid"].astype(str)
         attachments["direction"] = attachments["direction"].str.upper()
         zones = zones.merge(
-            attachments[
-                ["direction", "gis_fid", "sequence_position_m"]
-            ],
+            attachments[["direction", "gis_fid", "sequence_position_m"]],
             on=["direction", "gis_fid"],
             how="left",
             validate="one_to_one",
-        ).rename(columns={"sequence_position_m": "along_corridor_m"})
+        )
+        attachment_positions = pd.to_numeric(
+            zones.pop("sequence_position_m"), errors="coerce"
+        )
+        positions.loc[missing_positions] = attachment_positions.loc[
+            missing_positions
+        ].to_numpy()
+        zones["along_corridor_m"] = positions
     if "demand_veh_h" not in zones and "demand_veh_per_hour" in zones:
         zones = zones.rename(columns={"demand_veh_per_hour": "demand_veh_h"})
     if "sumo_edge_id" not in zones and "sumo_edge_ids" in zones:
@@ -681,7 +694,7 @@ def build_from_config(
 
     try:
         inputs = config["inputs"]
-        simulation = config["simulation"]
+        config["simulation"]  # fail early if the section is missing
         run_path = run_directory(
             project_root,
             config["outputs"]["runs"],
